@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="paper" data-width="standard">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>阅页 · 阅读视图</title>
+  <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" id="brandHome" title="回到顶部">
+        <img src="../icons/icon.svg" width="30" height="30" alt="">
+        <span class="brand-word">阅页</span>
+        <span class="brand-tag">READER</span>
+      </a>
+      <nav class="toolbar" aria-label="阅读工具">
+        <button class="tool" id="btnTheme" type="button" title="切换主题 (T)" aria-label="切换阅读主题">
+          <span class="theme-swatch" aria-hidden="true"></span>
+          <span class="tool-label" id="themeLabel">纸张</span>
+        </button>
+        <div class="font-stepper" role="group" aria-label="字号">
+          <button class="tool tool-square" id="btnFontDown" type="button" title="减小字号 (-)" aria-label="减小字号">A−</button>
+          <span class="font-value" id="fontValue" aria-live="polite">19</span>
+          <button class="tool tool-square" id="btnFontUp" type="button" title="增大字号 (+)" aria-label="增大字号">A+</button>
+        </div>
+        <button class="tool" id="btnWidth" type="button" title="切换版心宽度 (W)" aria-label="切换版心宽度">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12h16"></path>
+            <path d="m8 8-4 4 4 4"></path>
+            <path d="m16 8 4 4-4 4"></path>
+          </svg>
+          <span class="tool-label" id="widthLabel">标准</span>
+        </button>
+        <span class="tool-divider" aria-hidden="true"></span>
+        <button class="tool" id="btnCopy" type="button" title="复制 Markdown 全文">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="8.5" y="8.5" width="11" height="11" rx="2"></rect>
+            <path d="M15.5 8.5V6.6A2.1 2.1 0 0 0 13.4 4.5H6.6A2.1 2.1 0 0 0 4.5 6.6v6.8a2.1 2.1 0 0 0 2.1 2.1h1.9"></path>
+          </svg>
+          <span class="tool-label">复制</span>
+        </button>
+        <button class="tool" id="btnDownload" type="button" title="下载 Markdown 文件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v11"></path>
+            <path d="m7.5 11 4.5 4.5 4.5-4.5"></path>
+            <path d="M5 19.5h14"></path>
+          </svg>
+          <span class="tool-label">下载</span>
+        </button>
+        <button class="tool" id="btnPrint" type="button" title="打印或另存为 PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 9V4.5h10V9"></path>
+            <rect x="4.5" y="9" width="15" height="8" rx="1.8"></rect>
+            <path d="M7 13.5h10V19H7z"></path>
+            <path d="M16.5 11.6h.01"></path>
+          </svg>
+          <span class="tool-label">打印</span>
+        </button>
+        <a class="tool tool-original" id="btnOriginal" href="#" target="_blank" rel="noopener noreferrer" title="打开原文">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 5h5v5"></path>
+            <path d="M19 5 10.5 13.5"></path>
+            <path d="M18 14.5v3a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5h3"></path>
+          </svg>
+          <span class="tool-label">原文</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="stage">
+    <article class="sheet" id="article" lang="en" hidden>
+      <header class="article-head">
+        <div class="kicker-line">
+          <span class="source-pill" id="sourceBadge"></span>
+          <span class="section-name" id="section" hidden></span>
+        </div>
+        <h1 class="headline" id="title"></h1>
+        <p class="standfirst" id="description" hidden></p>
+        <div class="meta-line">
+          <span class="byline" id="byline" hidden></span>
+          <span class="meta-sep" hidden>·</span>
+          <time class="pubdate" id="pubdate" hidden></time>
+          <span class="meta-sep" hidden>·</span>
+          <span class="readtime" id="readtime"></span>
+        </div>
+        <figure class="hero" id="hero" hidden>
+          <img id="heroImg" alt="" decoding="async">
+          <figcaption id="heroCaption" hidden></figcaption>
+        </figure>
+      </header>
+
+      <div class="warning-box" id="warningBox" hidden>
+        <span class="warning-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4.5 21 19.5H3L12 4.5Z"></path>
+            <path d="M12 10v4.5"></path>
+            <circle cx="12" cy="16.9" r="0.7" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </span>
+        <div class="warning-text">
+          <strong>阅读提示</strong>
+          <ul id="warningList"></ul>
+        </div>
+      </div>
+
+      <div class="article-body" id="body"></div>
+
+      <div class="end-mark" aria-hidden="true">
+        <span class="end-rule"></span>
+        <span class="end-glyph">◆</span>
+        <span class="end-rule"></span>
+      </div>
+
+      <footer class="article-foot">
+        <p class="extract-note">由 <strong id="methodLabel">通用正文识别引擎</strong> 提取 · <span id="statsLine"></span></p>
+        <p class="disclaimer">内容来自原网页已下发到浏览器的数据，仅供个人阅读。如果喜欢这篇文章，请订阅并支持原媒体。</p>
+        <div class="foot-actions">
+          <button class="ghost-btn" id="btnCopyFoot" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="8.5" y="8.5" width="11" height="11" rx="2"></rect>
+              <path d="M15.5 8.5V6.6A2.1 2.1 0 0 0 13.4 4.5H6.6A2.1 2.1 0 0 0 4.5 6.6v6.8a2.1 2.1 0 0 0 2.1 2.1h1.9"></path>
+            </svg>
+            复制 Markdown
+          </button>
+          <button class="ghost-btn" id="btnDownloadFoot" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11"></path>
+              <path d="m7.5 11 4.5 4.5 4.5-4.5"></path>
+              <path d="M5 19.5h14"></path>
+            </svg>
+            下载 .md
+          </button>
+          <a class="ghost-btn" id="btnOriginalFoot" href="#" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 5h5v5"></path>
+              <path d="M19 5 10.5 13.5"></path>
+              <path d="M18 14.5v3a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5h3"></path>
+            </svg>
+            查看原文
+          </a>
+        </div>
+      </footer>
+    </article>
+
+    <section class="empty" id="emptyState" hidden>
+      <img class="empty-icon" src="../icons/icon.svg" width="64" height="64" alt="">
+      <h1 id="emptyTitle">还没有可阅读的文章</h1>
+      <p id="emptyText">在新闻文章页面点击浏览器工具栏中的「阅页」图标，选择「阅读视图」，全文就会在这里以干净的排版打开。</p>
+      <div class="empty-steps" id="emptySteps">
+        <div class="empty-step"><span>1</span>打开一篇新闻文章</div>
+        <div class="empty-step"><span>2</span>点击工具栏中的「阅页」</div>
+        <div class="empty-step"><span>3</span>选择「阅读视图」</div>
+      </div>
+      <a class="ghost-btn empty-link" id="emptyLink" href="#" target="_blank" rel="noopener noreferrer" hidden>查看原文</a>
+    </section>
+  </main>
+
+  <button class="to-top" id="btnTop" type="button" title="回到顶部" aria-label="回到顶部" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V6"></path>
+      <path d="m6.5 11.5 5.5-5.5 5.5 5.5"></path>
+    </svg>
+  </button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../lib/sites.js"></script>
+  <script src="../lib/format.js"></script>
+  <script src="reader.js"></script>
+</body>
+</html>

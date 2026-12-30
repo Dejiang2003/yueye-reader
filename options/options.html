@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>阅页 · 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div class="brand">
+        <img src="../icons/icon.svg" width="46" height="46" alt="">
+        <div>
+          <div class="brand-line">
+            <h1>阅页</h1>
+            <span class="brand-tag">设置</span>
+          </div>
+          <p>新闻全文提取器 · 阅读偏好与站点规则</p>
+        </div>
+      </div>
+      <div class="top-meta">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        所有数据仅保存在本地浏览器
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="col-main">
+        <section class="card" aria-labelledby="prefTitle">
+          <div class="card-head">
+            <span class="num" aria-hidden="true">01</span>
+            <div>
+              <h2 id="prefTitle">阅读偏好</h2>
+              <p>调整阅读视图的默认外观，打开任意文章时自动应用。</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <label id="themeGroupLabel">主题</label>
+              <span class="field-hint">纸张、护眼或夜间</span>
+            </div>
+            <div class="theme-options" role="radiogroup" aria-labelledby="themeGroupLabel">
+              <label class="theme-option">
+                <input type="radio" name="theme" value="paper">
+                <span class="theme-card">
+                  <span class="theme-preview tp-paper" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="theme-name">纸张</span>
+                </span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="sepia">
+                <span class="theme-card">
+                  <span class="theme-preview tp-sepia" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="theme-name">护眼</span>
+                </span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="night">
+                <span class="theme-card">
+                  <span class="theme-preview tp-night" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="theme-name">夜间</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field field-row">
+            <div class="field-label">
+              <label for="fontSize">正文字号</label>
+              <span class="field-hint">16 – 26 px，也可以在阅读页按 + / − 调整</span>
+            </div>
+            <div class="range-wrap">
+              <input type="range" id="fontSize" min="16" max="26" step="1" value="19">
+              <output id="fontSizeOut" for="fontSize">19 px</output>
+            </div>
+          </div>
+
+          <div class="field field-row">
+            <div class="field-label">
+              <label id="widthGroupLabel">版心宽度</label>
+              <span class="field-hint">决定每行文字的长度</span>
+            </div>
+            <div class="segmented" role="radiogroup" aria-labelledby="widthGroupLabel">
+              <label><input type="radio" name="lineWidth" value="narrow"><span>窄</span></label>
+              <label><input type="radio" name="lineWidth" value="standard"><span>标准</span></label>
+              <label><input type="radio" name="lineWidth" value="wide"><span>宽</span></label>
+            </div>
+          </div>
+
+          <div class="field field-row field-switch">
+            <div class="field-label">
+              <label for="showImages">显示图片</label>
+              <span class="field-hint">在阅读视图中保留封面图与正文配图</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="showImages">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="sr-only">显示图片</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="rulesTitle">
+          <div class="card-head">
+            <span class="num" aria-hidden="true">02</span>
+            <div>
+              <h2 id="rulesTitle">自定义站点规则</h2>
+              <p>当某个网站的正文没有被正确识别时，为它指定正文容器的 CSS 选择器。自定义规则优先于内置规则。</p>
+            </div>
+          </div>
+
+          <textarea id="customRules" class="code-input" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="# 每行一条：域名 | CSS 选择器（多个用英文逗号分隔）&#10;example.com | .article-body, .post-content&#10;news.example.org | [data-qa=&quot;ArticleBody&quot;]"></textarea>
+          <div class="rule-feedback" id="ruleFeedback" aria-live="polite"></div>
+
+          <details class="help">
+            <summary>如何找到正文的 CSS 选择器？</summary>
+            <ol>
+              <li>在文章页右键点击正文段落，选择「检查」打开开发者工具。</li>
+              <li>在 Elements 面板中向上找到包住整篇文章的容器，通常带有 <code>article-body</code>、<code>content</code> 之类的类名。</li>
+              <li>右键该元素 → Copy → Copy selector，取其中稳定、简短的一段填入上方，例如 <code>.article-body</code>。</li>
+              <li>选择器应能在文章页唯一命中正文容器，尽量避开随机生成的类名。</li>
+            </ol>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="builtinTitle">
+          <div class="card-head">
+            <span class="num" aria-hidden="true">03</span>
+            <div>
+              <h2 id="builtinTitle">内置站点规则</h2>
+              <p id="builtinSummary">正在加载…</p>
+            </div>
+          </div>
+          <ul class="site-grid" id="siteGrid"></ul>
+          <p class="card-footnote">未列出的站点会自动使用通用正文识别引擎：从 JSON-LD、页面内嵌数据、语义标签和文本密度中寻找正文，无需任何配置。</p>
+        </section>
+      </div>
+
+      <aside class="col-side">
+        <div class="side-sticky">
+          <div class="side-label">
+            <span>实时预览</span>
+            <span class="side-label-note">随设置变化</span>
+          </div>
+          <div class="preview" id="preview" data-theme="paper" data-width="standard" aria-label="阅读效果预览">
+            <div class="preview-topline">
+              <span class="preview-source">THE ECONOMIST</span>
+              <span class="preview-section">Briefing</span>
+            </div>
+            <div class="preview-title">阅读，是一张安静的纸</div>
+            <div class="preview-meta">By Reader · 约 6 分钟阅读</div>
+            <div class="preview-photo" id="previewPhoto" aria-hidden="true"></div>
+            <div class="preview-body">
+              <p>好的阅读体验，不该被弹窗、遮罩与闪烁的广告打断。阅页把文章从杂乱的页面里轻轻拾起，只留下标题、正文与必要的图片。</p>
+              <p>舒展的衬线字体与克制的行宽，让长文章也能一口气读完。</p>
+            </div>
+          </div>
+          <p class="privacy-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3.5c3.4 2.1 6.7 3 10 3.3v6.9c0 4-2.7 7.2-10 9.3-7.3-2.1-10-5.3-10-9.3V6.8c3.3-.3 6.6-1.2 10-3.3Z"></path>
+              <path d="m8.5 12.2 2.4 2.4 4.6-4.8"></path>
+            </svg>
+            <span>提取、排版与图片加载全部在你的浏览器中完成，不会向任何服务器发送页面内容。</span>
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="savebar" id="savebar">
+      <span class="save-state" id="saveState">
+        <span class="save-dot" aria-hidden="true"></span>
+        <span id="saveStateText">正在读取设置…</span>
+      </span>
+      <div class="save-actions">
+        <button class="btn btn-ghost" id="btnReset" type="button">恢复默认</button>
+        <button class="btn btn-primary" id="btnSave" type="button">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../lib/sites.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

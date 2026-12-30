@@ -1,0 +1,294 @@
+/*
+ * 阅页 · 弹窗逻辑
+ */
+(function () {
+  'use strict';
+
+  const Shared = window.NewsReaderShared;
+  const Format = window.NewsReaderFormat;
+
+  const state = {
+    tab: null,
+    extractable: false,
+    host: '',
+    rule: null,
+    customRulesText: '',
+    busy: null
+  };
+
+  const els = {};
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  async function init() {
+    [
+      'popup', 'openOptions', 'siteAvatar', 'siteName', 'siteHost', 'ruleBadge', 'pageTitle',
+      'btnReader', 'btnUnlock', 'btnCopy', 'copyLabel', 'notice', 'footerText'
+    ].forEach(function (id) { els[id] = $(id); });
+
+    els.openOptions.addEventListener('click', function () {
+      chrome.runtime.openOptionsPage();
+      window.close();
+    });
+    els.btnReader.addEventListener('click', handleReader);
+    els.btnUnlock.addEventListener('click', handleUnlock);
+    els.btnCopy.addEventListener('click', handleCopy);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') window.close();
+    });
+
+    els.footerText.textContent = '已内置 ' + Shared.SITE_RULES.length + ' 个站点规则';
+
+    try {
+      const stored = await chrome.storage.sync.get({ customRules: '' });
+      state.customRulesText = typeof stored.customRules === 'string' ? stored.customRules : '';
+    } catch (err) {
+      state.customRulesText = '';
+    }
+
+    try {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      state.tab = tabs && tabs[0] ? tabs[0] : null;
+    } catch (err) {
+      state.tab = null;
+    }
+
+    renderTab();
+  }
+
+  function renderTab() {
+    const tab = state.tab;
+    let url = null;
+    try {
+      url = tab && tab.url ? new URL(tab.url) : null;
+    } catch (err) {
+      url = null;
+    }
+
+    state.extractable = !!url && (url.protocol === 'http:' || url.protocol === 'https:');
+    state.host = url ? url.hostname : '';
+    state.rule = state.extractable ? Shared.getSiteRule(state.host, state.customRulesText) : null;
+
+    if (!state.extractable) {
+      els.siteAvatar.textContent = '—';
+      els.siteName.textContent = '当前页面不支持提取';
+      els.siteHost.textContent = '仅支持 http / https 网页';
+      els.ruleBadge.textContent = '不可用';
+      els.ruleBadge.className = 'rule-badge is-muted';
+      els.pageTitle.textContent = '请先打开一篇新闻文章页面，再点击工具栏中的阅页图标。';
+      setButtonsDisabled(true);
+      els.btnCopy.disabled = true;
+      showNotice('info', '浏览器内置页面、扩展商店、本地文件以及 PDF 阅读器不允许扩展读取内容。');
+      return;
+    }
+
+    const rule = state.rule;
+    const displayName = rule ? rule.name : state.host.replace(/^www\./i, '');
+    els.siteAvatar.textContent = rule
+      ? String(rule.name || state.host).trim().charAt(0).toUpperCase()
+      : Shared.hostInitial(state.host);
+    els.siteName.textContent = rule
+      ? rule.name + (rule.englishName && rule.englishName !== rule.name ? ' · ' + rule.englishName : '')
+      : state.host.replace(/^www\./i, '');
+    els.siteHost.textContent = state.host + (rule && !rule.custom ? ' · 已适配站点' : '');
+    els.ruleBadge.textContent = rule ? (rule.custom ? '自定义规则' : '专属规则') : '通用引擎';
+    els.ruleBadge.className = 'rule-badge ' + (rule ? (rule.custom ? 'is-custom' : 'is-site') : 'is-generic');
+    els.pageTitle.textContent = cleanPageTitle(tab && tab.title ? String(tab.title) : '', rule) || displayName + ' 页面';
+    els.pageTitle.title = tab && tab.title ? String(tab.title).trim() : els.pageTitle.textContent;
+  }
+
+  function cleanPageTitle(raw, rule) {
+    let t = String(raw || '').trim();
+    if (!t || !rule) return t;
+    const names = [rule.englishName, rule.name].filter(Boolean).map(function (n) { return String(n).toLowerCase(); });
+    const separators = [' | ', ' - ', ' — ', ' – ', ' :: '];
+    for (let i = 0; i < separators.length; i += 1) {
+      const sep = separators[i];
+      const idx = t.lastIndexOf(sep);
+      if (idx <= 8) continue;
+      const tail = t.slice(idx + sep.length).trim().toLowerCase();
+      if (names.some(function (n) { return tail === n || tail.includes(n); })) {
+        t = t.slice(0, idx).trim();
+        break;
+      }
+    }
+    return t;
+  }
+
+  function setButtonsDisabled(disabled) {
+    els.btnReader.disabled = disabled;
+    els.btnUnlock.disabled = disabled;
+    if (disabled) els.btnCopy.disabled = true;
+    else els.btnCopy.disabled = false;
+  }
+
+  function setBusy(kind) {
+    state.busy = kind || null;
+    const busy = !!state.busy;
+    els.popup.classList.toggle('is-busy', busy);
+    setButtonsDisabled(busy || !state.extractable);
+    els.btnReader.classList.toggle('is-loading', state.busy === 'reader');
+    els.btnUnlock.classList.toggle('is-loading', state.busy === 'unlock');
+    els.btnCopy.classList.toggle('is-loading', state.busy === 'copy');
+    els.copyLabel.textContent = state.busy === 'copy' ? '正在复制…' : '复制正文';
+  }
+
+  function showNotice(kind, text) {
+    els.notice.className = 'notice notice-' + kind;
+    els.notice.textContent = text;
+    els.notice.hidden = false;
+  }
+
+  function hideNotice() {
+    els.notice.hidden = true;
+    els.notice.textContent = '';
+  }
+
+  function tabId() {
+    if (!state.tab || state.tab.id == null) throw new Error('页面已关闭，请重新打开弹窗');
+    return state.tab.id;
+  }
+
+  async function extractFromTab() {
+    const id = tabId();
+    await chrome.scripting.executeScript({
+      target: { tabId: id },
+      files: ['lib/sites.js', 'content/extract.js']
+    });
+    const results = await chrome.scripting.executeScript({
+      target: { tabId: id },
+      func: function (rulesText) {
+        return typeof window.__newsReaderExtract === 'function' ? window.__newsReaderExtract(rulesText) : null;
+      },
+      args: [state.customRulesText]
+    });
+    const article = results && results[0] && results[0].result;
+    if (!article) throw new Error('extractor-missing：提取脚本没有返回结果');
+    return article;
+  }
+
+  function firstWarning(article) {
+    const warnings = article && article.extraction && article.extraction.warnings;
+    if (Array.isArray(warnings) && warnings.length && warnings[0].text) return warnings[0].text;
+    return '没有从当前页面找到足够的正文内容。';
+  }
+
+  async function handleReader() {
+    if (state.busy || !state.extractable) return;
+    setBusy('reader');
+    hideNotice();
+    try {
+      const article = await extractFromTab();
+      if (!article || !article.ok) {
+        showNotice('warn', firstWarning(article) + ' 可以先点「展开页面正文」，或等页面完全加载后再试。');
+        return;
+      }
+      const response = await chrome.runtime.sendMessage({ type: 'OPEN_READER', article: article });
+      if (!response || !response.ok) throw new Error((response && response.error) || '后台没有响应');
+      window.close();
+    } catch (err) {
+      showNotice('error', friendlyError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleUnlock() {
+    if (state.busy || !state.extractable) return;
+    setBusy('unlock');
+    hideNotice();
+    try {
+      const id = tabId();
+      await chrome.scripting.executeScript({
+        target: { tabId: id },
+        files: ['lib/sites.js', 'content/extract.js', 'content/unlock.js']
+      });
+      const results = await chrome.scripting.executeScript({
+        target: { tabId: id },
+        func: function (rulesText) {
+          return typeof window.__newsReaderUnlock === 'function' ? window.__newsReaderUnlock(rulesText) : null;
+        },
+        args: [state.customRulesText]
+      });
+      const summary = results && results[0] && results[0].result;
+      if (!summary) throw new Error('展开脚本没有返回结果');
+      showNotice('success', '已处理当前页面：' + summary.summary + '。页面底部会出现阅页提示条，可直接打开阅读视图。');
+    } catch (err) {
+      showNotice('error', friendlyError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleCopy() {
+    if (state.busy || !state.extractable) return;
+    setBusy('copy');
+    hideNotice();
+    try {
+      const article = await extractFromTab();
+      if (!article || !article.ok) {
+        showNotice('warn', firstWarning(article) + ' 暂时没有可以复制的正文。');
+        return;
+      }
+      const text = Format.articleToPlainText(article);
+      await copyText(text);
+      const stats = Format.formatStats(article.stats);
+      const hasWarning = article.extraction.warnings && article.extraction.warnings.length > 0;
+      showNotice(hasWarning ? 'warn' : 'success', '已复制正文（' + stats.size + (hasWarning ? '，可能不完整' : '') + '）。');
+    } catch (err) {
+      showNotice('error', friendlyError(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (err) {
+      /* 某些环境下 Clipboard API 不可用，退回 execCommand */
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (err) {
+      ok = false;
+    }
+    ta.remove();
+    if (!ok) throw new Error('浏览器拒绝了剪贴板写入');
+  }
+
+  function friendlyError(err) {
+    const msg = String((err && err.message) || err || '未知错误');
+    if (/Cannot access|Missing host permission|chrome:\/\/|extensions gallery|The extensions gallery/i.test(msg)) {
+      return '浏览器不允许扩展访问这个页面。请刷新页面后重试。';
+    }
+    if (/No tab with id|tab was closed|cannot be scripted|Frame with ID/i.test(msg)) {
+      return '页面已关闭或正在跳转，请刷新后重试。';
+    }
+    if (/clipboard|剪贴板|Document is not focused/i.test(msg)) {
+      return '无法写入剪贴板，请重新打开弹窗后重试。';
+    }
+    if (/Receiving end does not exist|message port closed|Could not establish connection/i.test(msg)) {
+      return '扩展后台暂时不可用，请关闭弹窗后重新打开再试。';
+    }
+    if (/extractor-missing|没有返回结果/.test(msg)) {
+      return '提取脚本未能运行，请刷新页面后重试。';
+    }
+    return '操作失败：' + msg;
+  }
+})();
