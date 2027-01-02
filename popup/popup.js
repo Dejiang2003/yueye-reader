@@ -40,7 +40,8 @@
       'popup', 'openOptions', 'siteAvatar', 'siteName', 'siteHost', 'ruleBadge', 'pageTitle',
       'btnReader', 'btnUnlock', 'btnCopy', 'copyLabel', 'notice', 'footerText',
       'mainView', 'btnKB', 'kbEntrySub', 'kbCount', 'kbView', 'kbBack', 'kbViewSub',
-      'kbManage', 'kbSearch', 'kbList', 'kbEmpty', 'kbEmptyTitle', 'kbEmptyText', 'kbFootNote', 'kbManageFoot'
+      'kbManage', 'kbSearch', 'kbList', 'kbEmpty', 'kbEmptyTitle', 'kbEmptyText', 'kbFootNote', 'kbManageFoot',
+      'siteSelect'
     ].forEach(function (id) { els[id] = $(id); });
 
     els.openOptions.addEventListener('click', function () {
@@ -51,6 +52,8 @@
     els.btnUnlock.addEventListener('click', handleUnlock);
     els.btnCopy.addEventListener('click', handleCopy);
     els.btnKB.addEventListener('click', openKbView);
+    buildSiteSelect();
+    els.siteSelect.addEventListener('change', handleOpenSite);
     els.kbBack.addEventListener('click', closeKbView);
     els.kbManage.addEventListener('click', openLibrary);
     els.kbManageFoot.addEventListener('click', openLibrary);
@@ -97,6 +100,40 @@
     }
 
     renderTab();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 内置站点主页                                                      */
+  /* ---------------------------------------------------------------- */
+
+  function buildSiteSelect() {
+    els.siteSelect.replaceChildren();
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '选择内置站点，直接打开主页…';
+    els.siteSelect.appendChild(placeholder);
+    Shared.SITE_RULES.forEach(function (rule) {
+      if (!rule.homepage) return;
+      const option = document.createElement('option');
+      option.value = rule.id;
+      option.textContent = rule.name + (rule.englishName && rule.englishName !== rule.name ? ' · ' + rule.englishName : '');
+      els.siteSelect.appendChild(option);
+    });
+    els.siteSelect.value = '';
+  }
+
+  async function handleOpenSite() {
+    const id = els.siteSelect.value;
+    if (!id) return;
+    const rule = Shared.SITE_RULES.find(function (item) { return item.id === id; });
+    els.siteSelect.value = '';
+    if (!rule || !rule.homepage) return;
+    try {
+      await chrome.tabs.create({ url: rule.homepage });
+      window.close();
+    } catch (err) {
+      showNotice('error', friendlyError(err));
+    }
   }
 
   /* ---------------------------------------------------------------- */

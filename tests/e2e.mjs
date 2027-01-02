@@ -1190,7 +1190,7 @@ async function run() {
   assert.ok((await popup.eval("document.getElementById('pageTitle').textContent")).includes('Why the world is rereading the news'));
   assert.equal(await popup.eval("document.getElementById('btnReader').disabled"), false);
   assert.equal(await popup.eval("document.getElementById('notice').hidden"), true);
-  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('19 个站点规则'));
+  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('29 个站点规则'));
   const popupFont = await popup.eval('getComputedStyle(document.body).fontFamily');
   assert.ok(/Georgia/.test(popupFont) && /Microsoft YaHei/.test(popupFont), `弹窗字体应包含 Georgia 与微软雅黑：${popupFont}`);
   await setColorScheme(popup, 'light');
@@ -1618,7 +1618,7 @@ async function run() {
   step('C1 · 设置页：初始状态、实时预览与截图');
   const options = await openPage(`chrome-extension://${extensionId}/options/options.html`, { label: 'options', width: 1280, height: 1000 });
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 19 && document.getElementById('builtinSummary').textContent.includes('19 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 29 && document.getElementById('builtinSummary').textContent.includes('29 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页初始化',
     { timeout: 8000 }
   );
@@ -1722,7 +1722,7 @@ async function run() {
   await options.send('Page.reload');
   await reloaded;
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 19 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 29 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页重新加载'
   );
   assert.equal(await options.eval("document.querySelector('input[name=theme]:checked').value"), 'sepia');

@@ -33,12 +33,40 @@
   /* 站点列表                                                          */
   /* ---------------------------------------------------------------- */
 
+  function createExternalIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'site-go');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const shaft = document.createElementNS(ns, 'path');
+    shaft.setAttribute('d', 'M7 17 17 7');
+    const head = document.createElementNS(ns, 'path');
+    head.setAttribute('d', 'M9 7h8v8');
+    svg.appendChild(shaft);
+    svg.appendChild(head);
+    return svg;
+  }
+
   function buildSiteGrid() {
     els.siteGrid.replaceChildren();
     Shared.SITE_RULES.forEach(function (rule, index) {
       const li = document.createElement('li');
       li.className = 'site-item';
       li.title = rule.englishName + ' · ' + rule.hosts.join(' / ');
+
+      const link = document.createElement('a');
+      link.className = 'site-link';
+      link.href = rule.homepage;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = '打开' + rule.name + '主页：' + rule.homepage;
+      link.setAttribute('aria-label', '打开' + rule.name + '主页（' + rule.hosts.join(' / ') + '）');
 
       const mark = document.createElement('span');
       mark.className = 'site-mark tone-' + (index % 6);
@@ -54,11 +82,13 @@
       text.appendChild(name);
       text.appendChild(host);
 
-      li.appendChild(mark);
-      li.appendChild(text);
+      link.appendChild(mark);
+      link.appendChild(text);
+      link.appendChild(createExternalIcon());
+      li.appendChild(link);
       els.siteGrid.appendChild(li);
     });
-    els.builtinSummary.textContent = '已内置 ' + Shared.SITE_RULES.length + ' 个常见新闻站点规则，点击弹窗时会自动匹配。';
+    els.builtinSummary.textContent = '已内置 ' + Shared.SITE_RULES.length + ' 个常见新闻站点规则，点击站点可前往对应新闻媒体主页，打开文章时弹窗会自动匹配。';
   }
 
   /* ---------------------------------------------------------------- */

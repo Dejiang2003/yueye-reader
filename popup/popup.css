@@ -529,6 +529,64 @@ button {
   opacity: 0.45;
 }
 
+/* ---------------- 内置站点主页 ---------------- */
+
+.site-jump {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding: 6px 7px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.site-jump-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.site-jump-label svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-ink);
+  flex: none;
+}
+
+.site-select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.3;
+  outline: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.site-select:hover {
+  border-color: var(--line-strong);
+}
+
+.site-select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 /* ---------------- 知识库视图 ---------------- */
 
 .kb-view {

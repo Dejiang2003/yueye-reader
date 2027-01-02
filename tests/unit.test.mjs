@@ -101,7 +101,7 @@ test('getSiteRule 匹配内置规则，自定义规则优先', () => {
 });
 
 test('内置站点规则数量、字段完整且包含经济学人与南华早报', () => {
-  assert.equal(Shared.SITE_RULES.length, 19);
+  assert.equal(Shared.SITE_RULES.length, 29);
   const ids = Shared.SITE_RULES.map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.includes('economist'));
@@ -109,13 +109,37 @@ test('内置站点规则数量、字段完整且包含经济学人与南华早�
   assert.ok(ids.includes('afp'));
   assert.ok(ids.includes('cgtn'));
   assert.ok(ids.includes('aljazeera'));
+  assert.ok(ids.includes('csmonitor'));
+  assert.ok(ids.includes('cbc'));
+  assert.ok(ids.includes('globeandmail'));
+  assert.ok(ids.includes('smh'));
+  assert.ok(ids.includes('theage'));
+  assert.ok(ids.includes('abcnewsau'));
+  assert.ok(ids.includes('skynewsuk'));
+  assert.ok(!ids.includes('ctvnews'));
+  assert.ok(!ids.includes('skynewsau'));
   assert.equal(Shared.getSiteRule('www.afp.com').id, 'afp');
   assert.equal(Shared.getSiteRule('news.cgtn.com').id, 'cgtn');
   assert.equal(Shared.getSiteRule('www.aljazeera.com').id, 'aljazeera');
+  assert.equal(Shared.getSiteRule('www.csmonitor.com').id, 'csmonitor');
+  assert.equal(Shared.getSiteRule('csmonitor.com').name, '基督教科学箴言报');
+  assert.equal(Shared.getSiteRule('www.cbc.ca').id, 'cbc');
+  assert.equal(Shared.getSiteRule('www.theglobeandmail.com').id, 'globeandmail');
+  assert.equal(Shared.getSiteRule('www.smh.com.au').id, 'smh');
+  assert.equal(Shared.getSiteRule('www.abc.net.au').id, 'abcnewsau');
+  assert.equal(Shared.getSiteRule('news.sky.com').id, 'skynewsuk');
+  assert.equal(Shared.getSiteRule('www.sky.com'), null);
+  assert.equal(Shared.getSiteRule('www.skynews.com.au'), null);
   for (const rule of Shared.SITE_RULES) {
     assert.ok(rule.name && rule.englishName, rule.id);
     assert.ok(Array.isArray(rule.hosts) && rule.hosts.length > 0, rule.id);
     assert.ok(Array.isArray(rule.selectors) && rule.selectors.length > 0, rule.id);
+    assert.ok(typeof rule.homepage === 'string' && rule.homepage.startsWith('https://'), `${rule.id} 应包含 https 主页地址`);
+    const homepageUrl = new URL(rule.homepage);
+    assert.ok(
+      rule.hosts.some((host) => Shared.matchHost(homepageUrl.hostname, host)),
+      `${rule.id} 主页域名应属于该站点：${rule.homepage}`
+    );
     for (const host of rule.hosts) assert.equal(Shared.isValidHost(host), true, `${rule.id}: ${host}`);
   }
 });
