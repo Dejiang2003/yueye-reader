@@ -28,8 +28,16 @@
 
   const COMMON_ROOT_SELECTORS = [
     '[data-qa="ContentBody-ContentBodyContainer"]',
+    'section[name="articleBody"]',
+    'section.meteredContent',
+    '#content-gate',
+    '.body__inner-container',
+    '.wysiwyg--all-content',
     '[data-component="ArticleBody"]',
     '[data-component="article-body"]',
+    '[class*="ArticleBody_root__"]',
+    '[class*="ArticleLayout_article"]',
+    'article[id="main-article"]',
     '[data-testid="ArticleBody"]',
     '[data-testid="article-body"]',
     '[data-qa="ArticleBody"]',

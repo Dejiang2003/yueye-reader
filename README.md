@@ -14,9 +14,9 @@
 - **本地知识库（自动保存）**：每次识别出文章（阅读视图、复制正文、右键菜单、展开页面后的提示条）都会自动保存到本地知识库（`chrome.storage.local`）。同一链接再次提取会更新原条目，不会重复堆积；刷新页面或重启浏览器后仍可直接打开历史文章，无需回到原页面重新识别。
 - **历史文章入口**：弹窗中有「历史文章」入口，显示已保存篇数，点开后可在弹窗内搜索并选择任意历史文章直接进入阅读视图；即使当前页面不支持提取（如 `chrome://`、扩展页面）也能使用。
 - **知识库管理页**：独立的知识库管理页面支持全文搜索、按站点 / 标签 / 收藏筛选、多种排序、收藏、标签与个人笔记、批量收藏 / 取消收藏 / 添加标签 / 导出 / 删除、单篇删除、清空知识库、导出与导入 JSON 备份、清理失效数据，以及本地存储用量显示。
-- **多种正文来源识别**：依次尝试 JSON-LD 结构化数据 → 页面内嵌数据（`__NEXT_DATA__`、`__INITIAL_STATE__`、Next.js flight 数据等）→ 站点专属选择器 → 通用正文识别引擎 → 页面摘要兜底。
+- **全部内置站点均使用专属识别**：32 个内置新闻站点都各自拥有针对性提取器（专属结构化数据解析、专属 DOM 正文容器清理或专属多容器合并），直接按该媒体的页面结构只提取正文，**不再使用统一提取引擎**，也不会回退到 JSON-LD、页面内嵌数据、通用 DOM 评分或页面摘要兜底；页面缺少对应专属正文结构时会明确提示未定位到正文，而不是把导航、推荐、推广等杂项当成正文。统一提取引擎仅保留给未知网站与用户自定义规则站点；完整清单见 [docs/source-extraction.md](docs/source-extraction.md)。
 - **展开页面正文（软付费墙）**：隐藏付费墙弹窗与遮罩，解除滚动锁定，恢复被 `max-height`、渐隐、模糊或 `hidden` 截断的正文；页面底部会出现提示条，可一键进入阅读视图。
-- **内置 31 个站点规则**：经济学人、南华早报、纽约时报、金融时报、华尔街日报、彭博社、卫报、BBC、路透社、美联社、CNBC、华盛顿邮报、大西洋月刊、日经、TechCrunch、纽约客、法新社（英文版）、CGTN、中国日报（英文）、环球时报（英文）、半岛电视台（英文版）、基督教科学箴言报，以及加拿大（CBC 新闻、环球邮报、国家邮报、多伦多星报）、澳大利亚（ABC 新闻、悉尼先驱晨报、时代报、澳大利亚人报）与英国天空新闻；其余网站自动使用通用识别引擎。设置页点击任意内置站点可跳转到对应新闻媒体主页；弹窗中也提供「内置站点」选择器，先按国家/地区（美国、英国、加拿大、澳大利亚、中国、中国香港、日本、法国、卡塔尔）筛选，再选择对应的新闻平台（每项前带对应站点的本地小图标），选中即可直接打开其主页。
+- **内置 32 个站点规则**：经济学人、南华早报、纽约时报、金融时报、华尔街日报、彭博社、卫报、BBC、路透社、美联社、CNBC、华盛顿邮报、大西洋月刊、日经、TechCrunch、纽约客、法新社（英文版）、CGTN、中国日报（英文）、环球时报（英文）、半岛电视台（英文版）、基督教科学箴言报、福克斯新闻（Fox News），以及加拿大（CBC 新闻、环球邮报、国家邮报、多伦多星报）、澳大利亚（ABC 新闻、悉尼先驱晨报、时代报、澳大利亚人报）与英国天空新闻；其余网站自动使用通用识别引擎。设置页点击任意内置站点可跳转到对应新闻媒体主页；弹窗中也提供「内置站点」选择器，先按国家/地区（美国、英国、加拿大、澳大利亚、中国、中国香港、日本、法国、卡塔尔）筛选，再选择对应的新闻平台（每项前带对应站点的本地小图标），选中即可直接打开其主页。
 - **自定义站点规则**：在设置页用 `域名 | CSS 选择器` 为任意网站指定正文容器，自定义规则优先于内置规则。
 - **阅读体验**：纸张 / 护眼 / 夜间三种主题（墨青纸张、暖棕护眼、夜间暖金），16–26px 字号调节，窄 / 标准 / 宽 / 超宽四档版心宽度（默认标准版心约 1080px，宽约 1260px，超宽约 1500px，窄约 800px，正文行宽约 708–1406px），首段首字下沉，阅读进度条，约 1–2 分钟读完的轻量排版。
 - **10 种阅读字体切换**：阅读视图支持 Calibri、Georgia、Helvetica、Times New Roman、Arial、Cambria、Verdana、Tahoma、Trebuchet MS、Palatino 共 10 种字体，标题与正文同步生效；阅读页顶栏下拉框选择或按 `F` 键循环切换，设置页网格可选并实时预览，默认 Georgia。每种字体都附带中文回退（微软雅黑 / 苹方 / 思源黑体等），均调用系统自带字体，无需联网加载。
@@ -115,22 +115,58 @@
 
 ### 1. 正文提取（`content/extract.js`）
 
-按可靠性依次收集候选正文，再按长度、段落数、链接密度与来源权重选出最佳结果：
+提取流程按站点是否内置分成两条完全独立的路径：
+
+- **32 个内置站点**：只运行该站点的专属提取器（`STRUCTURED_EXTRACTORS` / `DOM_COMBINERS`），直接解析该媒体的内嵌数据或专属 DOM 正文容器，并清理该媒体特有的视频、广告、推荐、新闻邮件、作者简介、导语卡片、行情芯片等非正文模块。**内置站点不再进入统一提取引擎**，专属提取器没有定位到正文时直接返回「未定位到正文」，不会回退到 JSON-LD、内嵌数据自动扫描、通用 DOM 或摘要兜底。
+- **未知网站与用户自定义规则站点**：继续使用统一提取引擎，按可靠性依次收集候选正文，再按长度、段落数、链接密度与来源权重选出最佳结果：
 
 | 顺序 | 来源 | 说明 |
 | --- | --- | --- |
-| 1 | JSON-LD | 读取 `schema.org` 的 `Article` / `NewsArticle` / `BlogPosting` 等节点中的 `articleBody`，支持 HTML 片段；用 `DOMParser` 解析，不执行其中的脚本。 |
-| 2 | 页面内嵌数据 | 解析 `__NEXT_DATA__`、`application/json` 脚本、`window.__INITIAL_STATE__` / `__PRELOADED_STATE__` / `__APOLLO_STATE__` 等赋值，以及 Next.js App Router 的 `self.__next_f.push(...)` flight 数据；递归寻找 `articleBody`、`body`、`content`、`paragraphs` 等正文字段，支持字符串、数组与富文本节点。 |
-| 3 | 站点专属规则 | 对经济学人、南华早报等内置站点使用精选 CSS 选择器；用户自定义规则优先。 |
+| 1 | JSON-LD | 读取 `schema.org` 的 `Article` / `NewsArticle` / `BlogPosting` 等节点中的 `articleBody`，支持 HTML 片段；用 `DOMParser` 解析，不执行其中的脚本。（金融时报等内置站点只在自己的专属提取器中按专属规则读取 JSON-LD。） |
+| 2 | 页面内嵌数据 | 解析 `__NEXT_DATA__`、`application/json` 脚本、`window.__INITIAL_STATE__` / `__PRELOADED_STATE__` / `window.APOLLO_STATE` 等赋值，以及 Next.js App Router 的 `self.__next_f.push(...)` flight 数据；递归寻找 `articleBody`、`body`、`content`、`paragraphs` 等正文字段，支持字符串、数组与富文本节点。 |
+| 3 | 站点选择器 | 未知/自定义站点使用规则中的 CSS 选择器；用户自定义规则优先。 |
 | 4 | 通用正文识别 | 从 `article`、`[itemprop="articleBody"]`、`main` 和常见正文类名中挑选候选容器，遍历段落、标题、列表、引用、图片与图注，过滤导航、推广、推荐、广告、分享、评论等噪声，按文本密度与链接密度评分。 |
 | 5 | 页面摘要兜底 | 前四项都失败时使用 `meta description`，但不会当作可用全文，而是提示提取失败或不完整。 |
 
+内置站点的专属提取规则（31 个结构化解析 / 专属容器清理 + 1 个专属 DOM 合并）详见 [docs/source-extraction.md](docs/source-extraction.md)。
+
 同时提取标题、导语、作者、发布日期、栏目、站点名、封面图与规范链接（`og:*`、`meta`、JSON-LD 与 DOM 回退）。
 
-**软付费墙与硬付费墙**：
+**付费墙的三种形态（说人话版）**
 
-- **软付费墙**：服务器已经把全文发给了浏览器，只是用 CSS / JS 遮住。提取器读取的是原始 DOM 与内嵌数据，不理会 `display:none`、`max-height`、模糊或遮罩，因此通常能拿到完整正文；「展开页面正文」则把这些内容在原页面还原出来。
-- **硬付费墙**：服务器只下发导语或摘要，剩余正文从未到达浏览器。此时任何本地样式或 DOM 操作都无法补全——阅页会提取已拿到的部分，并在阅读视图中明确提示「正文可能不完整」。
+付费墙并不只有「遮一下」和「不给」两种。按正文到底有没有下发到浏览器、以什么形式下发，可以分为三类：
+
+| 类型 | 说人话 | 浏览器里实际拿到什么 | 已实测站点 | 阅页怎么处理 |
+| --- | --- | --- | --- | --- |
+| 软付费墙（前端遮挡） | 全文已经塞到你手里，只是用遮罩、渐隐或滚动锁只让你看前几段 | 完整正文就在 DOM 或 `__NEXT_DATA__` 等内嵌数据里 | 彭博社：DOM 只渲染前两段，但 `__NEXT_DATA__.story.body` 里是完整正文 AST；南华早报等 | 直接解析内嵌数据 / DOM 还原全文，不登录也能拿全文；「展开页面正文」可在原页面还原 |
+| 服务器端截断（注册墙 / 硬墙） | 出版社只把开头几段寄给你，后面的根本没寄 | DOM 与内嵌数据都只有首段或试读；服务器按登录 / 订阅状态决定下发多少 | 经济学人：未登录时 `walled: true`（`walled-regwall`），`content.body` 与 DOM 都只有第一段 + 注册墙；金融时报：未登录只返回 `Subscribe to read` 页面；华盛顿邮报旧版 Arc XP：`restricted` 试读 + `subscribe-cta`；澳大利亚人报：未登录跳转订阅页；南华早报 SCMP Plus：服务器仅下发占位内容 | 干净提取已下发内容，并明确提示「服务器只下发首段」或「正文可能不完整」；登录 / 订阅后服务器下发全文即可完整提取 |
+| 加密付费墙 | 全文随页面一起发来了，但锁在密码箱里，钥匙只给订阅用户 | 明文只有题图 + 开头一两段试读；全文在 `encryptedDataHash` 等密文字段里，只有订阅用户的前端能用账号密钥解密 | 华尔街日报：未订阅时 `snippet` 只有试读，付费全文为 `encryptedDataHash` 密文；登录 / 解锁后页面才把完整正文渲染进 DOM | **绝不读取密文字段**（避免把 base64 密文当正文输出乱码），只解析试读块；若登录 / 解锁后页面已把全文渲染进 DOM，则回退读取 DOM 正文并跳过行情芯片等噪声 |
+
+三个已实测平台的直观对比：
+
+- **彭博社**：全文已经在页面内嵌数据里，只是前台不显示 → 不登录也能还原全文。
+- **经济学人**：服务器未登录时只下发第一段，页面里根本没有其余正文 → 未登录只能拿到首段并看到明确提示，登录 / 订阅后才能提取全文。
+- **华尔街日报**：全文以密文形式下发，明文只有试读 → 未订阅只能拿到试读并看到明确提示；扩展不会去碰密文，登录后页面渲染出完整正文即可提取全文。
+
+> 一句话总结：**软墙是「给了但遮住」，服务器端截断是「压根没给」，加密墙是「给了但锁着」**。阅页只读取浏览器里已经拿到的内容，不联网解密、不伪造登录态，也不会把密文当正文。
+
+**未登录 / 未订阅时完全无法获取完整正文的媒体（32 个内置站点巡检）**
+
+以下按「未登录且未订阅时，浏览器实际拿到的 HTML、DOM 与内嵌数据里是否已经包含完整正文」逐一检查全部 32 个内置站点。只针对各媒体的付费 / 受限文章；同一媒体也可能有不设墙的免费文章。扩展只读取当前页面已下发的内容，不联网、不伪造登录态、不读取加密密文，因此下列媒体的受限文章在未登录 / 未订阅时无法还原全文：
+
+| 媒体 | 墙类型 | 原因（浏览器里实际拿到什么） | 阅页在未登录 / 未订阅时的表现 |
+| --- | --- | --- | --- |
+| 经济学人 The Economist | 注册墙 + 服务器端截断（硬墙） | 未登录时 `__NEXT_DATA__.props.pageProps.content.body` 只有第一段（`walled: true`、`walled-regwall`），DOM 也只有首段与注册墙；其余正文从未下发到浏览器 | 只提取首段，明确提示「服务器只下发首段」；登录 / 订阅后可提取全文 |
+| 金融时报 Financial Times | 注册 / 订阅墙（直接返回 paywall 页面） | 未登录访问受限文章返回 `Subscribe to read` 页面，只有标题、导语与注册引导；页面没有正文 DOM，JSON-LD 也缺少 `articleBody`，服务器未下发正文 | 只能提取到极短的提示文案并给出付费墙提示；注册或订阅后才能读全文 |
+| 华尔街日报 The Wall Street Journal | 加密付费墙（硬墙） | 未订阅时 `snippet` 只有题图 + 开头一两段试读；付费全文以 `encryptedDataHash` 密文下发，只有订阅用户前端能用账号密钥解密 | 只解析试读并提示内容不完整；**绝不读取密文**；页面缺少 `__NEXT_DATA__` / 字段变化时仍从 WSJ 专属 DOM 正文提取；订阅后页面渲染全文 / DOM 时回退提取 |
+| 华盛顿邮报 The Washington Post | 服务器端试读截断（Arc XP `restricted` + `subscribe-cta`）+ 注册 / 订阅遮罩 | 未订阅的旧版 Arc XP 页面中 `globalContent.content_elements` 只有题图、开头一两段试读和 `subscribe-cta`，其余正文未下发；若文章命中新版 Astro 模板且服务端已渲染完整 DOM，则按页面实际内容提取（视文章而定，不保证所有文章） | 受限文章只提取试读并提示内容不完整；登录 / 订阅后或已渲染全文的新版页面可提取全文 |
+| 澳大利亚人报 The Australian | 硬墙 + 未登录跳转订阅页 | 未登录访问付费文章会被重定向到 `/subscribe/news/1/?dest=…` 订阅页，原文章 HTML / 正文未下发，页面只有订阅套餐与价格 | 识别订阅跳转页并提示「当前页面不含文章正文」；登录 / 订阅后从 `#story-primary` 提取全文 |
+| 南华早报 SCMP（仅 SCMP Plus 文章） | 服务器端硬墙（占位内容） | 普通 SCMP 付费文章属于软墙：`__NEXT_DATA__.payload.article.body` 仍包含全文，扩展可以还原；只有 SCMP Plus 文章服务器仅下发占位 / 试读内容，未登录无法还原 | 普通文章可提取全文；SCMP Plus 文章只能提取已下发片段并提示内容不完整 |
+
+> 其余内置站点的巡检结论（未登录状态仍可读到完整正文，因此不列入上表）：
+> - **本身不设付费墙 / 免费阅读**：卫报、BBC、美联社、法新社、TechCrunch、CGTN、中国日报、环球时报、半岛电视台、CBC、ABC 新闻（澳大利亚）、天空新闻（英国）、福克斯新闻（Fox News）等。
+> - **带付费墙 / 计量墙 / 前端遮挡或注册墙弹窗，但完整正文仍随页面下发，扩展可以还原**：彭博社（`__NEXT_DATA__.story.body`）、纽约时报（`__preloadedData` 的 `sprinkledBody`）、路透社（页面有注册墙弹窗与 `restricted` 标记，但 DOM 正文节点仍保留全文）、大西洋月刊（urql 缓存中的 `article.content`）、纽约客（`__PRELOADED_STATE__` 的 `transformed.article.body`）、南华早报普通文章（`__NEXT_DATA__.payload.article.body`）、日经亚洲（`pageProps.data.body` 仍保留全文）、环球邮报（`Fusion.globalContent`）、基督教科学箴言报（`data-field="body"` 容器保留全文）、悉尼先驱晨报 / 时代报（`window.APOLLO_STATE` 的 `body.blocks`）、CNBC（DOM 中用 CSS 做计量预览，正文节点仍在页面里）、多伦多星报（DOM 的 `#article-body` 仍包含全文）等。
+> - **前端 / 计量限制导致部分文章可能只剩试读**：国家邮报（Postmedia）等站点会在页面里用 `pmd-paywall-trimmed-marker` 等标记限制显示，部分文章或访问状态只有试读片段；专属提取器会优先读取页面内隐藏的 `.pmd-paywall-full-text` 全文，若全文确实未下发则只提取试读并明确提示「当前页面仅包含试读片段」，不会把截断残句当成正文。
 
 ### 2. 展开页面（`content/unlock.js`）
 
@@ -199,13 +235,26 @@ https://www.example.net/news ｜ .story__content
 | 国家邮报 National Post | `nationalpost.com` | 多伦多星报 Toronto Star | `thestar.com` |
 | 澳大利亚广播公司 ABC News | `abc.net.au` | 悉尼先驱晨报 The Sydney Morning Herald | `smh.com.au` |
 | 时代报 The Age | `theage.com.au` | 澳大利亚人报 The Australian | `theaustralian.com.au` |
-| 英国天空新闻 Sky News | `news.sky.com` | | |
+| 福克斯新闻 Fox News | `foxnews.com` | 英国天空新闻 Sky News | `news.sky.com` |
 
-没有内置规则的网站会自动使用通用识别引擎，通常无需配置。新闻网站会不断改版，内置选择器可能随时间失效；由于通用引擎与 JSON / 状态数据解析不依赖单一选择器，多数情况下仍能正常工作，必要时可在设置页添加自定义规则。
+没有内置规则的网站会自动使用通用识别引擎，通常无需配置。32 个内置站点全部使用各自的专属提取器，**不进入统一提取引擎**：专属提取器找不到对应正文结构时会直接提示未定位到正文，不会把侧栏、推荐或推广内容当成正文。新闻网站会不断改版，若内置站点的页面结构发生变化，可在设置页添加自定义规则覆盖，或更新 `content/extract.js` 中对应的专属提取器。
+
+各站点的特异性与对应提取方式（专属结构化解析 / 专属 DOM 清理 / 专属 DOM 合并）见 [docs/source-extraction.md](docs/source-extraction.md)。
 
 > 实测说明：
 > - 《南华早报》普通付费文章（页面用 Piano 遮罩限制阅读，但全文随页面 `__NEXT_DATA__` 下发）可以由阅页提取出完整正文（已用线上页面验证）。扩展只解析 `payload` 里的 `article.body`（段落、小标题、引用、列表与正文内图片），**不包含侧边栏、热门排行、相关推荐、广告位、PLUS 挂件和嵌入 iframe**；没有内嵌数据时，DOM 回退只读取 `ContentBody-ContentBodyContainer` 正文容器。SCMP Plus 属于硬付费墙，服务器只下发占位内容，扩展只能提示内容不完整。
-> - 《经济学人》正文位于页面 `__NEXT_DATA__` 的 `content.body` 中（已用线上页面验证）：未登录且未订阅时服务器只下发第一段（`walled: true`），扩展会干净地提取这一段并明确提示不完整；登录有权限的账号后，`content.body` 会包含完整正文，阅读视图可按段落、小标题、图片、引用、列表完整还原。
+> - 《经济学人》正文位于页面 `__NEXT_DATA__` 的 `content.body` 中（已用线上页面验证）：未登录且未订阅时服务器只下发第一段（`walled: true`，注册墙），页面 DOM 也只有这一段和注册墙，其余正文从未到达浏览器，扩展会干净地提取这一段并明确提示「服务器只下发首段」；登录或订阅后 `content.body` 为完整正文，按 `PARAGRAPH` / `CROSSHEAD` / `IMAGE` / `PULL_QUOTE` / `BLOCK_QUOTE` / `UNORDERED_LIST` / `ORDERED_LIST` / `INFOBOX`（嵌套 `components`）/ `BOOK_INFO` / `DIVIDER` 等真实块类型还原为段落、小标题、图片、引用、列表，行内 `textHtml` 中的 `<small>` / `<span>` 不会拆词；若页面的软墙变体在 DOM 中下发了完整正文，也会回退读取页面正文容器。
+> - 《大西洋月刊》文章页是 Next.js + urql：完整正文保存在 `__NEXT_DATA__.props.pageProps.urqlState.<id>.data` 中，`data` 本身又是一段 JSON 字符串，解析后为 `article.content`（每块带 `__typename` / `innerHtml`，图片块带 `url`、`captionText`、`attributionText`）。页面加载后站点脚本会把可见 DOM 截断成前几段试读并叠加订阅条，但内嵌数据中的 `article.content` 仍是全文；扩展直接按块重建全文（段落、小标题、引用、列表、正文图片），并跳过空块、iframe 嵌入与相关链接块，不会把订阅墙文案、侧边栏或相关推荐混进阅读视图。若页面的 `article.content` 本身只有极短内容（服务器未下发全文），扩展仍会提取已下发的部分。
+> - 《华盛顿邮报》目前有两种页面模板：旧版文章（2026 年及以前）是 Arc XP Next.js，未订阅时 `globalContent.restricted === true`，`content_elements` 只含题图、开头一两段试读和 `subscribe-cta`，扩展提取试读并明确提示仅下发试读内容；新版文章（Astro / Offwhite，无 `__NEXT_DATA__`）正文已完整渲染在 DOM 的 `[data-article-body]` 中，按 `[data-article-content]` 块解析段落、小标题、图片、引用、列表，并排除「What others are reading」预览、作者简介与页头署名。
+> - 《纽约客》加载数秒后，站点脚本会把 DOM 里的 `.body__inner-container` 裁剪成只剩试读段，但 `window.__PRELOADED_STATE__.transformed.article.body` 仍保留全文（含 dropcap 包裹的首段、正文图片、引用与列表）。扩展直接从 `<script>` 原文解析该状态（不依赖隔离环境访问页面的 `window`），按元组节点重建全文并跳过 `ad`、`cm-unit`、newsletter、`cneinterlude`、`externallink` 等挂件；标题、导语、署名、日期、栏目与头图取自 `headerProps`。缺少内嵌状态时回退到合并多个 `.body__inner-container`。
+> - 《TechCrunch》正文位于 `.entry-content`（WordPress 区块 HTML）。扩展只解析该正文根节点并跳过广告位、JW 视频推广、newsletter 与分享挂件；TC+ 分析页面外层混入的 Topics 标签、联盟营销声明、作者简介 / 头像及「Latest in …」推荐列表不会进入正文，也不会盖过正文容器。
+> - 《基督教科学箴言报》正文位于 `div[data-field="body"]`。扩展只取该容器，并把带 `trinity-skip-it` 类名的 `[data-view="embed"][data-type="image"]` 图片组件（含 `picture`、credit 与 caption）转换为正常图片块保留；`editorComment`（「Why we wrote this」）、`aside.injection` 推荐列表、inbody newsletter 表单、登录 / 订阅提示、megawhy 促销、广告位，以及容器外的摘要、Play Pause、署名日期、NEXT UP 列表、Explore 音频与订阅推广都会被过滤。
+> - 澳大利亚四站：ABC News 只按 `__NEXT_DATA__.props.pageProps.document.loaders.articledetail.text` 的嵌套描述树重建正文（导语、段落、文内小标题、引用、列表、图片与图注），跳过署名、Topic、发布时间、相关推荐卡片、newsletter 挂件与视频；SMH 与 The Age 从内联脚本 `window.APOLLO_STATE` 的 `ArticleAsset` / `FeatureArticleAsset` 读取 `body.blocks`（直播博客按 `Post.dates.published` 顺序合并 `LiveArticleAsset` 的各条更新），跳过相关文章卡片、嵌入挂件、文末 newsletter 推广与 `Read more` 相关阅读列表；The Australian 只克隆 News DNA 模板的 `#story-primary` 正文容器并清理 `#story-metadata` / 推荐 / 广告 / 播放器 / newsletter 等挂件；未登录访问其付费文章会跳转 `/subscribe/news/1/?dest=…` 订阅页，此时明确提示当前页面不含正文，不会再把订阅套餐当成文章正文。
+> - 其余来源同样全部使用各自专属的提取器，按页面结构分类处理（详见 [docs/source-extraction.md](docs/source-extraction.md)）：
+>   - **专属结构化解析 / 专属 DOM 清理**：纽约时报 `__preloadedData` 的 `sprinkledBody` 内容块、BBC `__INITIAL_DATA__` 双重编码 JSON、日经亚洲 `__NEXT_DATA__.pageProps.data.body`、华盛顿邮报（旧版 Arc XP `globalContent.content_elements` 与新版 `[data-article-body]` / `[data-article-content]` 正文块）/ 环球邮报 Arc XP `globalContent.content_elements`、彭博社 `__NEXT_DATA__.pageProps.story.body` 文档 AST、华尔街日报 `__NEXT_DATA__.pageProps.articleData` + `snippet` 正文块、金融时报 JSON-LD `articleBody`、纽约客 `__PRELOADED_STATE__` 的 `transformed.article.body`、TechCrunch `.entry-content`、基督教科学箴言报 `data-field="body"`、ABC 澳大利亚 `articledetail.text` 描述树、SMH / The Age `APOLLO_STATE` 正文块、澳大利亚人报 `#story-primary`、Fox News `.article-body`；卫报 `.article-body-commercial-selector`、路透社 `[data-testid="ArticleBody"]`、美联社 `.RichTextStoryBody`、CNBC `.ArticleBody-articleBody`、法新社 `.afp-story-page__body`、CGTN `#cmsMainContent`、中国日报 `#Content`（及直播更新列表）、环球时报 `.article_content`、CBC `.story`、国家邮报 `.article-content__content-group` / `.pmd-paywall-full-text`、多伦多星报 `#article-body`、天空新闻 `.sdc-article-body`；
+>   - **专属 DOM 合并**：半岛电视台合并多个 `.wysiwyg` 正文块，避免只取单个容器漏掉段落；纽约客保留合并多个 `.body__inner-container` 作为内嵌状态缺失时的回退；
+>   - **统一提取引擎仅用于非内置站点**：未知网站和用户自定义规则站点继续使用「JSON-LD → 页面内嵌数据 → 站点选择器 → 通用 DOM 评分 → 摘要兜底」；内置站点不再回退到这些通用路径，缺少专属正文容器时明确提示未定位到正文。
+>   - **华尔街日报**：正文块优先位于 `__NEXT_DATA__.pageProps.snippet` / `articleData.flattenedBody`（`paragraph` / `hed` / `list` / `blockquote` / `image` / `inset` 等，行内节点通过 `text` 与 `content` / `nested` 组合）。若页面没有 `__NEXT_DATA__`、`pageProps` / `articleData` / `snippet` 字段缺失、或站点改版导致 `p[data-type="paragraph"]` 不再存在，专属提取器仍会直接解析 WSJ 专属 DOM 正文（`p[data-type="paragraph"]` 或 `[data-testid="article-body"]` / `[itemprop="articleBody"]` / `article#article-contents` 等），并跳过视频/音频组件的 `figcaption`（不把视频说明当正文）、股票行情芯片、广告、推荐、付费墙与文末 Dow Jones 版权哈希；仅当页面确实没有任何 WSJ 正文结构时才提示未定位到正文。付费全文以 `encryptedDataHash` 密文下发（只有订阅用户的前端能用账号密钥解密）；扩展**绝不读取密文**，避免整段 base64 乱码进入正文，未订阅时解析「题图 + 开头一两段」试读并明确提示仅下发试读内容。经济学人、金融时报、华盛顿邮报（旧版 Arc 模板）、澳大利亚人报、SCMP Plus 等未登录 / 未订阅时拿不到完整正文；扩展不联网解密，只提取已下发内容并如实提示「正文可能不完整」。
 
 ## 权限与隐私
 
@@ -250,7 +299,9 @@ yueye-reader/
 │   ├── unit.test.mjs           # 共享库、格式化、安全与项目完整性测试
 │   ├── e2e.mjs                 # 无头 Edge/Chrome 端到端测试（含截图）
 │   └── assets/                 # 测试配图与本地 HTTPS 证书
-└── docs/screenshots/           # 文档截图
+├── docs/
+│   ├── source-extraction.md    # 32 个内置来源的页面结构与提取策略说明
+│   └── screenshots/            # 文档截图
 ```
 
 ## 开发与测试

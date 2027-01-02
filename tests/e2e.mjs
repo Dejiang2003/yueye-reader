@@ -53,9 +53,48 @@ async function startServer() {
     '/economist-full': ['text/html; charset=utf-8', Fixtures.ECONOMIST_FULL_STATE_HTML],
     '/scmp-state': ['text/html; charset=utf-8', Fixtures.SCMP_STATE_HTML],
     '/scmp-dom-only': ['text/html; charset=utf-8', Fixtures.SCMP_DOM_ONLY_HTML],
+    '/atlantic-state': ['text/html; charset=utf-8', Fixtures.ATLANTIC_STATE_HTML],
+    '/nyt-preloaded': ['text/html; charset=utf-8', Fixtures.NYT_PRELOADED_HTML],
+    '/bbc-initial': ['text/html; charset=utf-8', Fixtures.BBC_INITIAL_DATA_HTML],
+    '/nikkei-state': ['text/html; charset=utf-8', Fixtures.NIKKEI_STATE_HTML],
+    '/wapo-arc': ['text/html; charset=utf-8', Fixtures.WASHINGTONPOST_ARC_HTML],
+    '/wapo-arc-preview': ['text/html; charset=utf-8', Fixtures.WASHINGTONPOST_ARC_PREVIEW_HTML],
+    '/wapo-modern': ['text/html; charset=utf-8', Fixtures.WASHINGTONPOST_MODERN_HTML],
+    '/globe-arc': ['text/html; charset=utf-8', Fixtures.GLOBEANDMAIL_ARC_HTML],
+    '/bloomberg-next-data': ['text/html; charset=utf-8', Fixtures.BLOOMBERG_ARTICLE_HTML],
+    '/ft-jsonld': ['text/html; charset=utf-8', Fixtures.FT_JSONLD_HTML],
+    '/newyorker-split': ['text/html; charset=utf-8', Fixtures.NEWYORKER_SPLIT_HTML],
+    '/newyorker-preloaded': ['text/html; charset=utf-8', Fixtures.NEWYORKER_PRELOADED_HTML],
+    '/csmonitor-body': ['text/html; charset=utf-8', Fixtures.CSMONITOR_BODY_HTML],
+    '/techcrunch-entry': ['text/html; charset=utf-8', Fixtures.TECHCRUNCH_ENTRY_HTML],
+    '/abc-article': ['text/html; charset=utf-8', Fixtures.ABC_ARTICLE_HTML],
+    '/smh-article': ['text/html; charset=utf-8', Fixtures.SMH_ARTICLE_HTML],
+    '/smh-live': ['text/html; charset=utf-8', Fixtures.SMH_LIVE_HTML],
+    '/theage-article': ['text/html; charset=utf-8', Fixtures.THEAGE_ARTICLE_HTML],
+    '/theaustralian-article': ['text/html; charset=utf-8', Fixtures.THEAUSTRALIAN_ARTICLE_HTML],
+    '/subscribe/news/1/': ['text/html; charset=utf-8', Fixtures.THEAUSTRALIAN_SUBSCRIBE_HTML],
+    '/foxnews-article': ['text/html; charset=utf-8', Fixtures.FOXNEWS_ARTICLE_HTML],
+    '/aljazeera-split': ['text/html; charset=utf-8', Fixtures.ALJAZEERA_SPLIT_HTML],
+    '/reuters-article': ['text/html; charset=utf-8', Fixtures.REUTERS_ARTICLE_HTML],
+    '/wsj-article': ['text/html; charset=utf-8', Fixtures.WSJ_ARTICLE_HTML],
+    '/wsj-full': ['text/html; charset=utf-8', Fixtures.WSJ_FULL_ARTICLE_HTML],
+    '/wsj-dom-full': ['text/html; charset=utf-8', Fixtures.WSJ_DOM_FULL_HTML],
     '/cgtn': ['text/html; charset=utf-8', Fixtures.CGTN_HTML],
     '/chinadaily': ['text/html; charset=utf-8', Fixtures.CHINADAILY_HTML],
-    '/globaltimes': ['text/html; charset=utf-8', Fixtures.GLOBALTIMES_HTML]
+    '/globaltimes': ['text/html; charset=utf-8', Fixtures.GLOBALTIMES_HTML],
+    '/guardian-article': ['text/html; charset=utf-8', Fixtures.GUARDIAN_ARTICLE_HTML],
+    '/guardian-fallback-trap': ['text/html; charset=utf-8', Fixtures.GUARDIAN_FALLBACK_TRAP_HTML],
+    '/apnews-article': ['text/html; charset=utf-8', Fixtures.AP_NEWS_ARTICLE_HTML],
+    '/cnbc-article': ['text/html; charset=utf-8', Fixtures.CNBC_ARTICLE_HTML],
+    '/afp-article': ['text/html; charset=utf-8', Fixtures.AFP_ARTICLE_HTML],
+    '/cbc-article': ['text/html; charset=utf-8', Fixtures.CBC_NEWS_ARTICLE_HTML],
+    '/nationalpost-article': ['text/html; charset=utf-8', Fixtures.NATIONALPOST_ARTICLE_HTML],
+    '/nationalpost-trimmed': ['text/html; charset=utf-8', Fixtures.NATIONALPOST_TRIMMED_HTML],
+    '/thestar-article': ['text/html; charset=utf-8', Fixtures.TORONTOSTAR_ARTICLE_HTML],
+    '/skynews-article': ['text/html; charset=utf-8', Fixtures.SKYNEWS_ARTICLE_HTML],
+    '/wsj-dom-only': ['text/html; charset=utf-8', Fixtures.WSJ_DOM_ONLY_HTML],
+    '/wsj-plain-dom': ['text/html; charset=utf-8', Fixtures.WSJ_PLAIN_DOM_HTML],
+    '/wsj-jsonld-only': ['text/html; charset=utf-8', Fixtures.WSJ_JSONLD_ONLY_HTML]
   };
   const server = https.createServer(
     {
@@ -254,6 +293,8 @@ let profileDir = null;
 let baseUrl = '';
 let economistUrl = '';
 let scmpUrl = '';
+let atlanticUrl = '';
+let sitePort = 0;
 let extensionId = '';
 let extensionDir = '';
 let swEval = null;
@@ -356,7 +397,7 @@ async function launchBrowser(debugPort, dir) {
     '--hide-scrollbars',
     '--no-proxy-server',
     '--ignore-certificate-errors',
-    '--host-resolver-rules=MAP www.economist.com 127.0.0.1, MAP www.scmp.com 127.0.0.1, MAP www.cgtn.com 127.0.0.1, MAP www.chinadaily.com.cn 127.0.0.1, MAP www.globaltimes.cn 127.0.0.1',
+    '--host-resolver-rules=MAP www.economist.com 127.0.0.1, MAP www.scmp.com 127.0.0.1, MAP www.theatlantic.com 127.0.0.1, MAP www.nytimes.com 127.0.0.1, MAP www.bbc.com 127.0.0.1, MAP asia.nikkei.com 127.0.0.1, MAP www.washingtonpost.com 127.0.0.1, MAP www.theglobeandmail.com 127.0.0.1, MAP www.bloomberg.com 127.0.0.1, MAP www.ft.com 127.0.0.1, MAP www.newyorker.com 127.0.0.1, MAP www.aljazeera.com 127.0.0.1, MAP www.reuters.com 127.0.0.1, MAP www.wsj.com 127.0.0.1, MAP www.cgtn.com 127.0.0.1, MAP www.chinadaily.com.cn 127.0.0.1, MAP www.globaltimes.cn 127.0.0.1, MAP techcrunch.com 127.0.0.1, MAP www.csmonitor.com 127.0.0.1, MAP www.abc.net.au 127.0.0.1, MAP www.smh.com.au 127.0.0.1, MAP www.theage.com.au 127.0.0.1, MAP www.theaustralian.com.au 127.0.0.1, MAP www.foxnews.com 127.0.0.1, MAP www.theguardian.com 127.0.0.1, MAP apnews.com 127.0.0.1, MAP www.cnbc.com 127.0.0.1, MAP www.afp.com 127.0.0.1, MAP www.cbc.ca 127.0.0.1, MAP nationalpost.com 127.0.0.1, MAP www.thestar.com 127.0.0.1, MAP news.sky.com 127.0.0.1',
     `--disable-extensions-except=${extensionDir}`,
     `--load-extension=${extensionDir}`,
     `--user-data-dir=${dir}`,
@@ -728,9 +769,11 @@ async function run() {
 
   server = await startServer();
   const port = server.address().port;
+  sitePort = port;
   baseUrl = `https://127.0.0.1:${port}`;
   economistUrl = `https://www.economist.com:${port}/economist`;
   scmpUrl = `https://www.scmp.com:${port}/scmp`;
+  atlanticUrl = `https://www.theatlantic.com:${port}/atlantic-state`;
 
   const debugPort = await getFreePort();
   profileDir = await mkdtemp(path.join(os.tmpdir(), 'yueye-e2e-'));
@@ -860,6 +903,8 @@ async function run() {
   const wallCodes = wallArticle.extraction.warnings.map((w) => w.code);
   assert.ok(wallCodes.includes('paywall-hint'), `缺少付费墙提示：${wallCodes}`);
   assert.ok(wallCodes.includes('short-content'), `缺少内容较短提示：${wallCodes}`);
+  const wallHint = wallArticle.extraction.warnings.find((w) => w.code === 'paywall-hint');
+  assert.ok(wallHint.text.includes('服务器只下发首段'), `付费墙提示应说明经济学人只下发首段：${wallHint.text}`);
 
   info('展开页面：内联注册墙应被隐藏且不会被“恢复正文”步骤重新显示');
   await ecoWallPage.eval(`${UNLOCK_SRC}\n; true`);
@@ -886,23 +931,32 @@ async function run() {
   assert.equal(fullArticle.byline, 'Elena Marsh');
   assert.equal(fullArticle.byline.indexOf('The Economist'), -1);
   assert.equal(fullArticle.section, 'Leaders · The dragon’s hiss');
-  assert.equal(fullArticle.stats.paragraphs, 6);
+  assert.equal(fullArticle.stats.paragraphs, 8);
   assert.ok(fullArticle.stats.chars > 1600, `全文应超过 1600 字符，实际 ${fullArticle.stats.chars}`);
   const fullTypes = fullArticle.blocks.map((b) => b.type);
-  assert.deepEqual(fullTypes, ['paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'quote', 'paragraph', 'list', 'heading', 'paragraph', 'paragraph']);
-  const fullH2 = fullArticle.blocks.find((b) => b.type === 'heading' && b.level === 2);
-  const fullH3 = fullArticle.blocks.find((b) => b.type === 'heading' && b.level === 3);
-  assert.equal(fullH2.text, 'A tangled tax base');
-  assert.equal(fullH3.text, 'The long unwinding');
+  assert.deepEqual(fullTypes, [
+    'paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'quote', 'paragraph',
+    'paragraph', 'list', 'quote', 'divider', 'heading', 'paragraph', 'paragraph', 'paragraph'
+  ]);
+  const fullHeadings = fullArticle.blocks.filter((b) => b.type === 'heading');
+  assert.equal(fullHeadings.length, 2);
+  assert.ok(fullHeadings.every((h) => h.level === 2), 'CROSSHEAD 应映射为二级标题');
+  assert.deepEqual(fullHeadings.map((h) => h.text), ['A tangled tax base', 'The long unwinding']);
   const fullImg = fullArticle.blocks.find((b) => b.type === 'image');
   assert.ok(fullImg.src.endsWith('/20261219_IRD000.jpg'));
   assert.ok(fullImg.caption.includes('Where the money no longer comes from'));
   assert.ok(fullImg.caption.includes('Chloe Cushman'));
-  assert.ok(fullArticle.blocks.find((b) => b.type === 'quote').text.includes('arithmetic better than their public statements'));
+  const fullQuotes = fullArticle.blocks.filter((b) => b.type === 'quote');
+  assert.equal(fullQuotes.length, 2);
+  assert.ok(fullQuotes[0].text.includes('arithmetic better than their public statements'));
+  assert.ok(fullQuotes[1].text.includes('ECON_BLOCK_QUOTE'));
   assert.deepEqual(fullArticle.blocks.find((b) => b.type === 'list').items, [
     'Land sales have collapsed.', 'Consumption tax remains low.', 'Property tax is still postponed.'
   ]);
+  assert.ok(hasText(fullArticle, 'ECON_INFOBOX'), 'INFOBOX.components 中的段落不应丢失');
+  assert.ok(hasText(fullArticle, 'The Fiscal Labyrinth'), 'BOOK_INFO 内容不应丢失');
   assert.ok(hasText(fullArticle, 'before the next downturn arrives'));
+  assert.ok(!hasText(fullArticle, 'open.spotify.com'), 'GENERIC_EMBED 不应混入正文');
   assert.ok(!hasText(fullArticle, 'AI Chernobyl'), '全文模式同样不应混入相关推荐');
   assert.ok(!hasText(fullArticle, 'Reuse this content'));
   assert.deepEqual(fullArticle.extraction.warnings, []);
@@ -1003,6 +1057,1101 @@ async function run() {
   assert.ok(!hasText(scmpDomArticle, 'Most popular'));
   assert.deepEqual(scmpDomArticle.extraction.warnings, []);
   await closeTarget(scmpDomPage.targetId);
+
+  step('A2d · 大西洋月刊真实结构：DOM 只显示试读，全文位于 __NEXT_DATA__ urqlState');
+  const atlPage = await openPage(atlanticUrl, { label: 'atlantic-state-extract' });
+  await injectEngine(atlPage);
+  const atlArticle = await extractOn(atlPage);
+  info(summarize(atlArticle));
+  assert.equal(atlArticle.ok, true);
+  assert.equal(atlArticle.extraction.source, 'embedded-state');
+  assert.equal(atlArticle.extraction.ruleId, 'theatlantic');
+  assert.equal(atlArticle.extraction.ruleName, '大西洋月刊');
+  assert.equal(atlArticle.extraction.methodDetail, 'The Atlantic · __NEXT_DATA__ urqlState article.content');
+  assert.equal(atlArticle.title, 'The Quiet War Over Your Attention');
+  assert.equal(atlArticle.description, 'Why the calmest rooms in journalism are learning to ask for less.');
+  assert.equal(atlArticle.byline, 'Maya Alvarez', '作者应取自 urqlState article.authors[].displayName，并覆盖页面署名');
+  assert.equal(atlArticle.section, 'Ideas');
+  assert.equal(atlArticle.siteName, 'The Atlantic');
+  assert.equal(atlArticle.publishedAt, '2026-12-28T10:15:00.000Z');
+  assert.ok(atlArticle.heroImage && /atlantic-hero\.jpg$/.test(atlArticle.heroImage.src));
+  assert.ok(atlArticle.heroImage.caption.includes('morning light'));
+  assert.ok(atlArticle.heroImage.caption.includes('Hannah Park'));
+  assert.equal(atlArticle.stats.paragraphs, 6);
+  assert.ok(atlArticle.stats.chars > 1200, `正文字符数偏少：${atlArticle.stats.chars}`);
+  assert.deepEqual(
+    atlArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'paragraph', 'quote', 'paragraph', 'list', 'paragraph'],
+    '正文块应只来自 article.content（段落、小标题、图片、引用、列表），跳过 null / iframe / 相关链接块'
+  );
+  const atlHeading = atlArticle.blocks.find((b) => b.type === 'heading');
+  assert.equal(atlHeading.text, 'A narrower door');
+  assert.equal(atlHeading.level, 2);
+  const atlImage = atlArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(atlImage.src.endsWith('/atlantic-inline.jpg'));
+  assert.ok(atlImage.caption.includes('A quiet reading room in Baltimore.'));
+  assert.ok(atlImage.caption.includes('Hannah Park'));
+  const atlRich = atlArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('quietly radical idea'));
+  assert.ok(atlRich, '应包含带行内标签的段落');
+  assert.ok(atlRich.text.includes('narrower door'));
+  assert.ok(atlRich.text.includes('welcome mat'));
+  assert.ok(!/[<>]/.test(atlRich.text), '行内 HTML 标签应转换为纯文字');
+  assert.ok(atlArticle.blocks.find((b) => b.type === 'quote').text.includes('a promise, not a toll booth'));
+  assert.deepEqual(atlArticle.blocks.find((b) => b.type === 'list').items, [
+    'Ask at the right moment.',
+    'Explain what the reporting costs.',
+    'Make the reading experience calm.'
+  ]);
+  assert.ok(hasText(atlArticle, 'belongs to the reader'), '应识别出 urqlState 中的最后一段全文');
+  assert.ok(!hasText(atlArticle, 'SIDEBAR_NOISE'), '侧边栏内容不应进入正文');
+  assert.ok(!hasText(atlArticle, 'RELATED_LINK_NOISE'), '相关链接块不应进入正文');
+  assert.ok(!hasText(atlArticle, 'IFRAME_FALLBACK_SHOULD_NOT_APPEAR'), '嵌入 iframe 容器不应被当作正文');
+  assert.ok(!hasText(atlArticle, 'To read this story'), '订阅墙文案不应进入正文');
+  assert.ok(!hasText(atlArticle, 'META_DESCRIPTION_PLACEHOLDER'), '导语应取自 article.dek');
+  assert.ok(atlArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(atlArticle.extraction.warnings, [], '完整下发的结构化正文不应因页面存在付费墙遮罩而误报不完整');
+  assert.equal(atlArticle.extraction.confidence, 'high');
+
+  info('展开页面：隐藏付费墙容器并露出正文容器');
+  await atlPage.eval(`${UNLOCK_SRC}\n; true`);
+  const atlUnlock = await atlPage.eval(`window.__newsReaderUnlock('')`);
+  info(`unlock => ${JSON.stringify(atlUnlock)}`);
+  assert.ok(atlUnlock.overlaysHidden >= 1);
+  const atlUnlockState = await atlPage.eval(`(() => {
+    const wall = document.querySelector('.Paywall_root__p1x9');
+    const body = document.querySelector('.ArticleBody_root__k9x2p');
+    return { wallDisplay: getComputedStyle(wall).display, bodyDisplay: getComputedStyle(body).display };
+  })()`);
+  assert.equal(atlUnlockState.wallDisplay, 'none');
+  assert.notEqual(atlUnlockState.bodyDisplay, 'none');
+  await closeTarget(atlPage.targetId);
+
+  step('A2e · 纽约时报真实结构：__preloadedData 补全被截断的正文');
+  const nytPage = await openPage(`https://www.nytimes.com:${sitePort}/nyt-preloaded`, { label: 'nyt-preloaded-extract' });
+  await injectEngine(nytPage);
+  const nytArticle = await extractOn(nytPage);
+  info(summarize(nytArticle));
+  assert.equal(nytArticle.ok, true);
+  assert.equal(nytArticle.extraction.source, 'embedded-state');
+  assert.equal(nytArticle.extraction.ruleId, 'nytimes');
+  assert.equal(nytArticle.extraction.methodDetail, 'The New York Times · __preloadedData sprinkledBody.content');
+  assert.equal(nytArticle.title, 'The Quiet Return of the Long Read');
+  assert.equal(nytArticle.description, 'Why slower stories are finding a larger audience again.');
+  assert.equal(nytArticle.byline, 'By Nora Bennett');
+  assert.equal(nytArticle.publishedAt, '2026-12-27T12:00:00.000Z');
+  assert.equal(nytArticle.section, 'Media');
+  assert.equal(nytArticle.siteName, 'The New York Times');
+  assert.ok(nytArticle.heroImage && /nyt-hero\.jpg$/.test(nytArticle.heroImage.src));
+  assert.ok(nytArticle.heroImage.caption.includes('A reader in a Brooklyn café.'));
+  assert.ok(nytArticle.heroImage.caption.includes('Hannah Park'));
+  assert.equal(nytArticle.stats.paragraphs, 6);
+  assert.deepEqual(
+    nytArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'paragraph', 'quote', 'list', 'paragraph', 'paragraph'],
+    '正文块应只来自 sprinkledBody.content（段落、小标题、图片、引用、列表），跳过 header / 相关推荐 / 订阅块 / Dropzone'
+  );
+  assert.equal(nytArticle.blocks.find((b) => b.type === 'heading').text, 'A slower kind of story');
+  const nytRich = nytArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('NYT_RICH'));
+  assert.ok(nytRich && nytRich.text.includes('long-form reporting'));
+  assert.ok(nytRich.text.includes('a calmer rhythm'));
+  assert.ok(nytRich.text.includes('a new industry survey'));
+  assert.ok(!/[<>]/.test(nytRich.text), '行内格式应转换为纯文字');
+  const nytImage = nytArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(nytImage.src.endsWith('/nyt-inline.jpg'));
+  assert.ok(nytImage.caption.includes('A reading room in Manhattan.'));
+  assert.ok(nytImage.caption.includes('Hiroko Masuike/The New York Times'));
+  assert.ok(nytArticle.blocks.find((b) => b.type === 'quote').text.includes('worth the walk'));
+  assert.deepEqual(nytArticle.blocks.find((b) => b.type === 'list').items, [
+    'Give the opening room to breathe.',
+    'Let the reporting carry the pace.'
+  ]);
+  assert.ok(hasText(nytArticle, 'keep the ending worth the walk'), '应识别出预加载数据中的最后一段');
+  assert.ok(!hasText(nytArticle, 'NYT_RELATED_NOISE'));
+  assert.ok(!hasText(nytArticle, 'NYT_NEWSLETTER_NOISE'));
+  assert.ok(!hasText(nytArticle, 'Subscribe to The Times'), '订阅墙文案不应进入正文');
+  assert.ok(!hasText(nytArticle, 'NYT_LD_DESCRIPTION_SHOULD_BE_REPLACED'));
+  assert.ok(nytArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(nytArticle.extraction.warnings, [], '完整下发的预加载正文不应因付费墙遮罩而误报不完整');
+  assert.equal(nytArticle.extraction.confidence, 'high');
+  await closeTarget(nytPage.targetId);
+
+  step('A2f · BBC 真实结构：__INITIAL_DATA__ 双重编码 JSON 内容块');
+  const bbcPage = await openPage(`https://www.bbc.com:${sitePort}/bbc-initial`, { label: 'bbc-initial-extract' });
+  await injectEngine(bbcPage);
+  const bbcArticle = await extractOn(bbcPage);
+  info(summarize(bbcArticle));
+  assert.equal(bbcArticle.ok, true);
+  assert.equal(bbcArticle.extraction.source, 'embedded-state');
+  assert.equal(bbcArticle.extraction.ruleId, 'bbc');
+  assert.equal(bbcArticle.extraction.methodDetail, 'BBC · __INITIAL_DATA__ article content blocks');
+  assert.equal(bbcArticle.title, 'Why cities are planting more trees');
+  assert.equal(bbcArticle.description, 'Shade, cooler streets and a little patience: how urban forests are growing.');
+  assert.equal(bbcArticle.byline, 'By Lena Morris, Environment correspondent');
+  assert.equal(bbcArticle.publishedAt, '2026-12-26T08:00:00.000Z');
+  assert.equal(bbcArticle.siteName, 'BBC News');
+  assert.equal(bbcArticle.stats.paragraphs, 5);
+  assert.deepEqual(
+    bbcArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'list', 'heading', 'image', 'paragraph', 'list', 'paragraph', 'paragraph']
+  );
+  const bbcLists = bbcArticle.blocks.filter((b) => b.type === 'list');
+  assert.equal(bbcLists.length, 2);
+  assert.equal(bbcLists[0].ordered, false);
+  assert.deepEqual(bbcLists[0].items, ['Plant native species first.', 'Water young trees for two summers.']);
+  assert.equal(bbcLists[1].ordered, true);
+  assert.deepEqual(bbcLists[1].items, ['Survey the pavement for underground pipes.', 'Choose a species that suits the soil.']);
+  assert.equal(bbcArticle.blocks.find((b) => b.type === 'heading').text, 'Cooler streets');
+  const bbcRich = bbcArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('BBC_RICH'));
+  assert.ok(bbcRich && bbcRich.text.includes('quietly'));
+  assert.ok(bbcRich.text.includes('plant a tree for every new home'));
+  assert.ok(bbcRich.text.includes('cool streets by several degrees'));
+  assert.ok(!/[<>]/.test(bbcRich.text));
+  const bbcImage = bbcArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(bbcImage.src.endsWith('/976/cpsprodpb/bbc-tree.jpg'), '应优先使用 originalSrc');
+  assert.ok(bbcImage.caption.includes('Trees along a residential street in Sheffield.'));
+  assert.ok(hasText(bbcArticle, 'putting a chair outside the door'));
+  assert.ok(!hasText(bbcArticle, 'BBC_VIDEO_NOISE'));
+  assert.ok(!hasText(bbcArticle, 'BBC_LINKS_NOISE'));
+  assert.ok(!hasText(bbcArticle, 'BBC_DOM_NOISE'));
+  assert.ok(!hasText(bbcArticle, 'BBC_LD_DESCRIPTION_SHOULD_BE_REPLACED'));
+  assert.deepEqual(bbcArticle.extraction.warnings, []);
+  assert.equal(bbcArticle.extraction.confidence, 'high');
+  await closeTarget(bbcPage.targetId);
+
+  step('A2g · 日经亚洲真实结构：__NEXT_DATA__ pageProps.data.body');
+  const nikkeiPage = await openPage(`https://asia.nikkei.com:${sitePort}/nikkei-state`, { label: 'nikkei-state-extract' });
+  await injectEngine(nikkeiPage);
+  const nikkeiArticle = await extractOn(nikkeiPage);
+  info(summarize(nikkeiArticle));
+  assert.equal(nikkeiArticle.ok, true);
+  assert.equal(nikkeiArticle.extraction.source, 'embedded-state');
+  assert.equal(nikkeiArticle.extraction.ruleId, 'nikkei');
+  assert.equal(nikkeiArticle.extraction.methodDetail, 'Nikkei Asia · __NEXT_DATA__ pageProps.data.body');
+  assert.equal(nikkeiArticle.title, 'Japan’s chipmakers bet on a new cycle');
+  assert.equal(nikkeiArticle.description, 'Export controls and a weak yen are redrawing the supply chain.');
+  assert.equal(nikkeiArticle.byline, 'Kenji Watanabe');
+  assert.equal(nikkeiArticle.section, 'Technology');
+  assert.equal(nikkeiArticle.publishedAt, '2026-12-29T02:00:00.000Z');
+  assert.equal(nikkeiArticle.siteName, 'Nikkei Asia');
+  assert.ok(nikkeiArticle.heroImage && /nikkei-hero\.jpg$/.test(nikkeiArticle.heroImage.src));
+  assert.ok(nikkeiArticle.heroImage.caption.includes('A technician checks equipment at a semiconductor plant in Kumamoto.'));
+  assert.deepEqual(
+    nikkeiArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'heading', 'image', 'paragraph', 'quote', 'list', 'paragraph']
+  );
+  assert.equal(nikkeiArticle.stats.paragraphs, 4);
+  assert.equal(nikkeiArticle.blocks.find((b) => b.type === 'heading').text, 'A new cycle');
+  const nikkeiImage = nikkeiArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(nikkeiImage.src.endsWith('/nikkei-inline.jpg'));
+  assert.ok(nikkeiImage.caption.includes('A worker inspects a silicon wafer in Kumamoto.'));
+  const nikkeiRich = nikkeiArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('NIKKEI_RICH'));
+  assert.ok(nikkeiRich && nikkeiRich.text.includes('a new fab in Kumamoto'));
+  assert.ok(nikkeiRich.text.includes('quietly'));
+  assert.ok(!/[<>]/.test(nikkeiRich.text));
+  assert.ok(nikkeiArticle.blocks.find((b) => b.type === 'quote').text.includes('who controls the supply chain'));
+  assert.deepEqual(nikkeiArticle.blocks.find((b) => b.type === 'list').items, [
+    'Wafer capacity is expected to rise by a fifth.',
+    'Equipment orders are recovering.',
+    'Export curbs remain a risk.'
+  ]);
+  assert.ok(hasText(nikkeiArticle, 'trial production in the spring'));
+  assert.ok(!hasText(nikkeiArticle, 'NIKKEI_DOM_TEASER'));
+  assert.ok(!hasText(nikkeiArticle, 'NIKKEI_DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.ok(!hasText(nikkeiArticle, 'NIKKEI_LD_HEADLINE_SHOULD_BE_REPLACED'));
+  assert.ok(nikkeiArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(nikkeiArticle.extraction.warnings, []);
+  assert.equal(nikkeiArticle.extraction.confidence, 'high');
+  await closeTarget(nikkeiPage.targetId);
+
+  step('A2h · 华盛顿邮报真实结构：Arc XP __NEXT_DATA__ globalContent');
+  const wapoPage = await openPage(`https://www.washingtonpost.com:${sitePort}/wapo-arc`, { label: 'wapo-arc-extract' });
+  await injectEngine(wapoPage);
+  const wapoArticle = await extractOn(wapoPage);
+  info(summarize(wapoArticle));
+  assert.equal(wapoArticle.ok, true);
+  assert.equal(wapoArticle.extraction.source, 'embedded-state');
+  assert.equal(wapoArticle.extraction.ruleId, 'washingtonpost');
+  assert.equal(wapoArticle.extraction.methodDetail, 'The Washington Post · Arc XP globalContent.content_elements');
+  assert.equal(wapoArticle.title, 'The Senate’s long night');
+  assert.equal(wapoArticle.description, 'A late deal ended a shutdown threat, but the fight over the funding bill is far from over.');
+  assert.equal(wapoArticle.byline, 'Elena Ruiz, Marcus Lee');
+  assert.equal(wapoArticle.section, 'Politics');
+  assert.equal(wapoArticle.publishedAt, '2026-12-29T23:30:00.000Z');
+  assert.equal(wapoArticle.siteName, 'The Washington Post');
+  assert.ok(wapoArticle.heroImage && /wapo-hero\.jpg$/.test(wapoArticle.heroImage.src));
+  assert.ok(wapoArticle.heroImage.caption.includes('The Capitol at dusk.'));
+  assert.ok(wapoArticle.heroImage.caption.includes('Alex Brandon/AP'));
+  assert.deepEqual(
+    wapoArticle.blocks.map((b) => b.type),
+    ['paragraph', 'heading', 'paragraph', 'image', 'paragraph', 'quote', 'list', 'paragraph']
+  );
+  assert.equal(wapoArticle.stats.paragraphs, 4);
+  assert.equal(wapoArticle.blocks.find((b) => b.type === 'heading').text, 'A deal at dawn');
+  const wapoRich = wapoArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('WAPO_RICH'));
+  assert.ok(wapoRich && wapoRich.text.includes('a procedural gambit'));
+  assert.ok(wapoRich.text.includes('quietly'));
+  assert.ok(!/[<>]/.test(wapoRich.text));
+  const wapoImage = wapoArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(wapoImage.src.endsWith('wapo-inline.jpg'));
+  assert.ok(wapoImage.caption.includes('Senators leave the chamber.'));
+  assert.ok(wapoImage.caption.includes('Alex Brandon/AP'));
+  assert.ok(wapoArticle.blocks.find((b) => b.type === 'quote').text.includes('one vote away from a very different morning'));
+  assert.deepEqual(wapoArticle.blocks.find((b) => b.type === 'list').items, [
+    'The bill funds agencies through March.',
+    'A second vote is expected on Friday.'
+  ]);
+  assert.ok(hasText(wapoArticle, 'treating the calm as settled'));
+  assert.ok(!hasText(wapoArticle, 'WAPO_RELATED_NOISE'));
+  assert.ok(!hasText(wapoArticle, 'WAPO_VIDEO_NOISE'));
+  assert.ok(!hasText(wapoArticle, 'WAPO_DOM_TEASER'));
+  assert.ok(!hasText(wapoArticle, 'WAPO_DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.ok(!hasText(wapoArticle, 'WAPO_LD_HEADLINE_SHOULD_BE_REPLACED'));
+  assert.ok(wapoArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(wapoArticle.extraction.warnings, []);
+  assert.equal(wapoArticle.extraction.confidence, 'high');
+  await closeTarget(wapoPage.targetId);
+
+  step('A2h2 · 华盛顿邮报真实结构：Arc XP restricted 试读 + subscribe-cta 提示不完整');
+  const wapoPreviewPage = await openPage(`https://www.washingtonpost.com:${sitePort}/wapo-arc-preview`, { label: 'wapo-arc-preview-extract' });
+  await injectEngine(wapoPreviewPage);
+  const wapoPreview = await extractOn(wapoPreviewPage);
+  info(summarize(wapoPreview));
+  assert.equal(wapoPreview.ok, true);
+  assert.equal(wapoPreview.extraction.source, 'embedded-state');
+  assert.equal(wapoPreview.extraction.ruleId, 'washingtonpost');
+  assert.equal(wapoPreview.extraction.methodDetail, 'The Washington Post · Arc XP globalContent.content_elements');
+  assert.equal(wapoPreview.title, 'Iran’s foreign minister says country is primed for more war in 2027');
+  assert.equal(wapoPreview.byline, 'Cate Cadell');
+  assert.equal(wapoPreview.section, 'Middle East');
+  assert.equal(wapoPreview.publishedAt, '2026-12-31T18:14:15.070Z');
+  assert.deepEqual(wapoPreview.blocks.map((b) => b.type), ['image', 'paragraph']);
+  assert.ok(wapoPreview.blocks[1].text.includes('WAPO_PREVIEW_P1'));
+  assert.ok(wapoPreview.blocks[1].text.includes('weighing a fresh round of military strikes'));
+  assert.ok(!hasText(wapoPreview, 'WAPO_FULL_SHOULD_NOT_APPEAR'));
+  assert.ok(!hasText(wapoPreview, 'WAPO_DOM_TEASER'));
+  const wapoPreviewCodes = wapoPreview.extraction.warnings.map((w) => w.code);
+  assert.ok(wapoPreviewCodes.includes('paywall-hint'), `缺少付费墙提示：${wapoPreviewCodes}`);
+  assert.ok(wapoPreviewCodes.includes('short-content'), `缺少内容较短提示：${wapoPreviewCodes}`);
+  const wapoPreviewHint = wapoPreview.extraction.warnings.find((w) => w.code === 'paywall-hint');
+  assert.ok(wapoPreviewHint.text.includes('仅向订阅用户下发全文'));
+  assert.equal(wapoPreview.extraction.confidence, 'low');
+  await closeTarget(wapoPreviewPage.targetId);
+
+  step('A2h3 · 华盛顿邮报新版模板（Astro）：[data-article-body] 内的 data-article-content 正文块');
+  const wapoModernPage = await openPage(`https://www.washingtonpost.com:${sitePort}/wapo-modern`, { label: 'wapo-modern-extract' });
+  await injectEngine(wapoModernPage);
+  const wapoModern = await extractOn(wapoModernPage);
+  info(summarize(wapoModern));
+  assert.equal(wapoModern.ok, true);
+  assert.equal(wapoModern.extraction.source, 'site-dom');
+  assert.equal(wapoModern.extraction.ruleId, 'washingtonpost');
+  assert.equal(wapoModern.extraction.methodDetail, 'The Washington Post · 新版模板 data-article-content 正文块');
+  assert.equal(wapoModern.title, 'WAPO_NEW_H1: Only 22 days in office, Israel’s Eisenkot takes risk of renewed war on Iran');
+  assert.equal(wapoModern.description, 'By joining U.S. President Donald Trump in attacking Iran, Gadi Eisenkot risks angering U.S. Democrats and political fractures at home.');
+  assert.equal(wapoModern.byline, 'Jane Reporter, Tom Editor');
+  assert.equal(wapoModern.section, 'Middle East');
+  assert.equal(wapoModern.publishedAt, '2027-01-02T15:21:54.890Z');
+  assert.equal(wapoModern.siteName, 'The Washington Post');
+  assert.ok(wapoModern.heroImage && /wapo-modern-hero\.jpg$/.test(wapoModern.heroImage.src));
+  assert.deepEqual(wapoModern.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'quote', 'list', 'paragraph', 'paragraph'
+  ]);
+  assert.equal(wapoModern.stats.paragraphs, 5);
+  assert.equal(wapoModern.blocks.find((b) => b.type === 'heading').text, 'WAPO_NEW_H2: A new template');
+  const wapoNewRich = wapoModern.blocks.find((b) => b.type === 'paragraph' && b.text.includes('WAPO_NEW_RICH'));
+  assert.ok(wapoNewRich && wapoNewRich.text.includes('brief meeting at Mar-a-Lago'));
+  assert.ok(!/[<>]/.test(wapoNewRich.text));
+  const wapoNewImage = wapoModern.blocks.find((b) => b.type === 'image');
+  assert.ok(wapoNewImage.src.includes('wapo-modern-inline.jpg'));
+  assert.ok(wapoNewImage.caption.includes('WAPO_NEW_CAPTION: Reporters at work.'));
+  assert.ok(wapoNewImage.caption.includes('Photo: Jane Doe/The Washington Post'));
+  assert.ok(wapoModern.blocks.find((b) => b.type === 'quote').text.includes('WAPO_NEW_QUOTE'));
+  assert.deepEqual(wapoModern.blocks.find((b) => b.type === 'list').items, [
+    'WAPO_NEW_LI1: Democrats take control of Congress this week.',
+    'WAPO_NEW_LI2: A second vote is expected on Friday.'
+  ]);
+  assert.ok(hasText(wapoModern, 'WAPO_NEW_LAST'));
+  assert.ok(!hasText(wapoModern, 'WAPO_NEW_NOISE'), '“What others are reading” 预览不应进入正文');
+  assert.ok(!hasText(wapoModern, 'Continue reading'), '页脚推荐不应进入正文');
+  assert.ok(!hasText(wapoModern, 'is a reporter covering the Middle East'), '作者简介不应进入正文');
+  assert.ok(!hasText(wapoModern, 'By Jane Reporter'), '页头署名不应进入正文');
+  assert.ok(!hasText(wapoModern, 'WAPO_NEW_OG_TITLE_SHOULD_BE_REPLACED'));
+  assert.deepEqual(wapoModern.extraction.warnings, []);
+  assert.equal(wapoModern.extraction.confidence, 'high');
+  await closeTarget(wapoModernPage.targetId);
+
+  step('A2i · 环球邮报真实结构：Arc XP Fusion.globalContent（DOM 正文已被移除）');
+  const globePage = await openPage(`https://www.theglobeandmail.com:${sitePort}/globe-arc`, { label: 'globe-arc-extract' });
+  await injectEngine(globePage);
+  const globeArticle = await extractOn(globePage);
+  info(summarize(globeArticle));
+  assert.equal(globeArticle.ok, true);
+  assert.equal(globeArticle.extraction.source, 'embedded-state');
+  assert.equal(globeArticle.extraction.ruleId, 'globeandmail');
+  assert.equal(globeArticle.extraction.methodDetail, 'The Globe and Mail · Arc XP globalContent.content_elements');
+  assert.equal(globeArticle.title, 'The port city betting on a colder future');
+  assert.equal(globeArticle.description, 'Icebreakers, cold storage and a new railway are redrawing the map of northern trade.');
+  assert.equal(globeArticle.byline, 'Claire Dubois');
+  assert.equal(globeArticle.section, 'Business');
+  assert.equal(globeArticle.publishedAt, '2026-12-30T11:00:00.000Z');
+  assert.equal(globeArticle.siteName, 'The Globe and Mail');
+  assert.ok(globeArticle.heroImage && /globe-hero\.jpg$/.test(globeArticle.heroImage.src));
+  assert.ok(globeArticle.heroImage.caption.includes('A container ship in a northern harbour.'));
+  assert.ok(globeArticle.heroImage.caption.includes('Claire Dubois'));
+  assert.deepEqual(
+    globeArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'heading', 'image', 'paragraph', 'list', 'paragraph']
+  );
+  assert.equal(globeArticle.stats.paragraphs, 4);
+  assert.equal(globeArticle.blocks.find((b) => b.type === 'heading').text, 'A colder future');
+  const globeRich = globeArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('GLOBE_RICH'));
+  assert.ok(globeRich && globeRich.text.includes('cold chain'));
+  assert.ok(globeRich.text.includes('a second railway'));
+  assert.ok(!/[<>]/.test(globeRich.text));
+  const globeImage = globeArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(globeImage.src.endsWith('globe-inline.jpg'));
+  assert.ok(globeImage.caption.includes('Cranes at the harbour.'));
+  assert.ok(globeImage.caption.includes('Evan Mitsui'));
+  const globeList = globeArticle.blocks.find((b) => b.type === 'list');
+  assert.equal(globeList.ordered, true);
+  assert.deepEqual(globeList.items, ['Extend the icebreaking season.', 'Double cold-storage capacity.']);
+  assert.ok(hasText(globeArticle, 'the long wait is part of the plan'));
+  assert.ok(!hasText(globeArticle, 'GLOBE_DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.ok(!hasText(globeArticle, 'GLOBE_LD_HEADLINE_SHOULD_BE_REPLACED'));
+  assert.ok(globeArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(globeArticle.extraction.warnings, []);
+  assert.equal(globeArticle.extraction.confidence, 'high');
+  await closeTarget(globePage.targetId);
+
+  step('A2j · 彭博社真实结构：__NEXT_DATA__ story.body 文档 AST 正文');
+  const bbPage = await openPage(`https://www.bloomberg.com:${sitePort}/bloomberg-next-data`, { label: 'bloomberg-next-data-extract' });
+  await injectEngine(bbPage);
+  const bbArticle = await extractOn(bbPage);
+  info(summarize(bbArticle));
+  assert.equal(bbArticle.ok, true);
+  assert.equal(bbArticle.extraction.source, 'embedded-state');
+  assert.equal(bbArticle.extraction.ruleId, 'bloomberg');
+  assert.equal(bbArticle.extraction.methodDetail, 'Bloomberg · __NEXT_DATA__ pageProps.story.body');
+  assert.equal(bbArticle.title, 'Copper’s quiet rally');
+  assert.equal(bbArticle.description, 'Empty warehouses and falling processing fees point to a tighter market.');
+  assert.equal(bbArticle.byline, 'Bloomberg News');
+  assert.equal(bbArticle.siteName, 'Bloomberg');
+  assert.equal(bbArticle.section, 'Markets');
+  assert.equal(bbArticle.publishedAt, '2026-12-28T06:00:00.000Z');
+  assert.ok(bbArticle.heroImage && /bb-hero\.jpg$/.test(bbArticle.heroImage.src));
+  assert.deepEqual(
+    bbArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'image', 'paragraph', 'list', 'quote', 'paragraph']
+  );
+  assert.equal(bbArticle.stats.paragraphs, 6);
+  assert.equal(bbArticle.blocks.find((b) => b.type === 'heading').text, 'A widening spread');
+  const bbSaid = bbArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('BB_SAID'));
+  assert.ok(bbSaid && bbSaid.text.includes('Islamic Revolutionary Guard Corps said in a statement'));
+  assert.ok(!bbArticle.blocks.some((b) => b.text === 'said'));
+  const bbPerson = bbArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('BB_PERSON'));
+  assert.ok(bbPerson && bbPerson.text.includes('said BB_PERSON: Claire Jungman, data and analytics firm'));
+  const bbRich = bbArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('BB_RICH'));
+  assert.ok(bbRich && bbRich.text.includes('a series of quiet purchases'));
+  assert.ok(bbRich.text.includes('steady demand'));
+  assert.ok(!/[<>]/.test(bbRich.text));
+  const bbImages = bbArticle.blocks.filter((b) => b.type === 'image');
+  assert.equal(bbImages.length, 2);
+  assert.ok(bbImages[0].src.endsWith('/bb-photo/v1/-1x-1.webp'));
+  assert.equal(bbImages[0].caption, 'Traders on a floor in New York. Photographer: Alex Flynn');
+  assert.ok(bbImages[1].src.endsWith('/bb-chart/v3/bb-chart.png'));
+  assert.ok(!/toaster/.test(bbImages[1].src));
+  assert.ok(bbImages[1].caption.includes('Copper inventories'));
+  assert.ok(bbImages[1].caption.includes('Stockpiles are near a five-year low'));
+  assert.ok(bbImages[1].caption.includes('Note: Data are weekly.'));
+  assert.ok(bbImages[1].caption.includes('Source: BloombergNEF'));
+  assert.deepEqual(bbArticle.blocks.find((b) => b.type === 'list').items, [
+    'Demand for copper rose for a third month.',
+    'Shipping rates remain elevated.',
+    'Inventory levels are near a five-year low.'
+  ]);
+  assert.ok(bbArticle.blocks.find((b) => b.type === 'quote').text.includes('BB_QUOTE'));
+  assert.ok(hasText(bbArticle, 'no longer dismissing them as noise'));
+  assert.ok(!hasText(bbArticle, 'BB_DOM_TEASER'));
+  assert.ok(!hasText(bbArticle, 'Subscribe to continue reading'));
+  assert.ok(!hasText(bbArticle, 'BB_CARD_SHOULD_BE_SKIPPED'));
+  assert.ok(!hasText(bbArticle, 'BB_READMORE_SHOULD_BE_SKIPPED'));
+  assert.ok(!hasText(bbArticle, 'BB_TABLE_LINK_SHOULD_BE_SKIPPED'));
+  assert.ok(!hasText(bbArticle, 'BB_DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.ok(!hasText(bbArticle, 'BB_DOM_DESCRIPTION_SHOULD_BE_REPLACED'));
+  assert.ok(bbArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(bbArticle.extraction.warnings, []);
+  assert.equal(bbArticle.extraction.confidence, 'high');
+  await closeTarget(bbPage.targetId);
+
+  step('A2k · 金融时报真实结构：JSON-LD articleBody（段落 + 方括号图片标记）');
+  const ftPage = await openPage(`https://www.ft.com:${sitePort}/ft-jsonld`, { label: 'ft-jsonld-extract' });
+  await injectEngine(ftPage);
+  const ftArticle = await extractOn(ftPage);
+  info(summarize(ftArticle));
+  assert.equal(ftArticle.ok, true);
+  assert.equal(ftArticle.extraction.source, 'jsonld');
+  assert.equal(ftArticle.extraction.ruleId, 'ft');
+  assert.equal(ftArticle.extraction.methodDetail, 'Financial Times · JSON-LD articleBody');
+  assert.equal(ftArticle.title, 'A fragile truce in the chip war');
+  assert.equal(ftArticle.description, 'Why the latest export deal may hold longer than either side expects.');
+  assert.equal(ftArticle.byline, 'Daniel Okafor');
+  assert.equal(ftArticle.section, 'Technology');
+  assert.equal(ftArticle.publishedAt, '2026-12-28T06:00:00.000Z');
+  assert.equal(ftArticle.siteName, 'Financial Times');
+  assert.ok(ftArticle.heroImage && /ft-hero\.jpg$/.test(ftArticle.heroImage.src));
+  assert.deepEqual(
+    ftArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'image', 'paragraph', 'paragraph']
+  );
+  assert.equal(ftArticle.stats.paragraphs, 4);
+  const ftRich = ftArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('FT_RICH'));
+  assert.ok(ftRich && ftRich.text.includes('a fragile understanding rather than a treaty'));
+  assert.ok(!/[<>]/.test(ftRich.text));
+  const ftImage = ftArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(ftImage.src.includes('ft-inline.jpg'));
+  assert.ok(
+    ftArticle.blocks.filter((b) => b.type === 'paragraph').every((b) => !b.text.includes('ft.com/__origami') && !b.text.includes('[https://')),
+    '方括号图片标记不应作为正文文字出现'
+  );
+  assert.ok(hasText(ftArticle, 'likely to be disappointed'));
+  assert.ok(!hasText(ftArticle, 'FT_DOM_TEASER'));
+  assert.ok(!hasText(ftArticle, 'FT_DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.ok(!hasText(ftArticle, 'META_DESCRIPTION_PLACEHOLDER'));
+  assert.ok(ftArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(ftArticle.extraction.warnings, []);
+  assert.equal(ftArticle.extraction.confidence, 'high');
+  await closeTarget(ftPage.targetId);
+
+  step('A2l · 纽约客真实结构：合并多个 .body__inner-container 正文块');
+  const nyerPage = await openPage(`https://www.newyorker.com:${sitePort}/newyorker-split`, { label: 'newyorker-split-extract' });
+  await injectEngine(nyerPage);
+  const nyerArticle = await extractOn(nyerPage);
+  info(summarize(nyerArticle));
+  assert.equal(nyerArticle.ok, true);
+  assert.equal(nyerArticle.extraction.source, 'site-dom');
+  assert.equal(nyerArticle.extraction.ruleId, 'thenewyorker');
+  assert.equal(nyerArticle.extraction.methodDetail, 'The New Yorker · 合并多个 .body__inner-container 正文块');
+  assert.equal(nyerArticle.title, 'The Cost of a Perfect Sentence');
+  assert.equal(nyerArticle.description, 'How a generation of editors learned to trust the pause.');
+  assert.equal(nyerArticle.byline, 'Iris Bell');
+  assert.equal(nyerArticle.publishedAt, '2026-12-24T10:00:00.000Z');
+  assert.equal(nyerArticle.siteName, 'The New Yorker');
+  assert.deepEqual(
+    nyerArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'paragraph', 'quote', 'paragraph', 'paragraph']
+  );
+  assert.equal(nyerArticle.stats.paragraphs, 5);
+  const nyerAll = nyerArticle.blocks.map((b) => b.text || '').join('\n');
+  const nyerOrder = ['NYER_P1', 'NYER_P2', 'NYER_RICH', 'NYER_P3', 'NYER_LAST'].map((k) => nyerAll.indexOf(k));
+  assert.ok(nyerOrder.every((idx) => idx >= 0), `缺少正文段落：${nyerOrder}`);
+  assert.deepEqual(nyerOrder.slice().sort((a, b) => a - b), nyerOrder, '多个正文容器应按文档顺序合并');
+  const nyerRich = nyerArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('NYER_RICH'));
+  assert.ok(nyerRich.text.includes('long-form editors'));
+  assert.ok(nyerRich.text.includes('the pause is not empty time'));
+  assert.ok(!/[<>]/.test(nyerRich.text));
+  assert.ok(nyerArticle.blocks.find((b) => b.type === 'quote').text.includes('a place to stand still'));
+  assert.ok(hasText(nyerArticle, 'some things are worth waiting for'));
+  assert.ok(!hasText(nyerArticle, 'NEWYORKER_PROMO_NOISE'), '正文容器之间的推广块不应进入正文');
+  assert.ok(!hasText(nyerArticle, 'NEWYORKER_RELATED_NOISE'), '正文容器之间的推荐块不应进入正文');
+  assert.ok(!hasText(nyerArticle, 'Subscribe to keep reading'));
+  assert.ok(nyerArticle.extraction.paywallHints.length > 0);
+  assert.deepEqual(nyerArticle.extraction.warnings, []);
+  assert.equal(nyerArticle.extraction.confidence, 'high');
+  await closeTarget(nyerPage.targetId);
+
+  step('A2l2 · 纽约客真实结构：DOM 被裁剪后仍从 __PRELOADED_STATE__ 恢复全文');
+  const nyerPrePage = await openPage(`https://www.newyorker.com:${sitePort}/newyorker-preloaded`, { label: 'newyorker-preloaded-extract' });
+  await injectEngine(nyerPrePage);
+  const nyerPre = await extractOn(nyerPrePage);
+  info(summarize(nyerPre));
+  assert.equal(nyerPre.ok, true);
+  assert.equal(nyerPre.extraction.source, 'embedded-state');
+  assert.equal(nyerPre.extraction.ruleId, 'thenewyorker');
+  assert.equal(nyerPre.extraction.methodDetail, 'The New Yorker · __PRELOADED_STATE__ transformed.article.body');
+  assert.equal(nyerPre.title, 'The Cost of Waiting for a Ceasefire');
+  assert.equal(nyerPre.description, 'Why markets and diplomats are both watching the calendar.');
+  assert.equal(nyerPre.byline, 'Iris Bell');
+  assert.equal(nyerPre.section, 'Q. & A.');
+  assert.equal(nyerPre.publishedAt, '2026-12-27T11:00:00.000Z');
+  assert.equal(nyerPre.siteName, 'The New Yorker');
+  assert.ok(nyerPre.heroImage && nyerPre.heroImage.src === 'https://media.newyorker.com/photos/nyr-hero/lg.jpg');
+  assert.ok(nyerPre.heroImage.caption.includes('NYER_HERO_CAPTION'));
+  assert.ok(nyerPre.heroImage.caption.includes('Hero Credit'));
+  assert.deepEqual(nyerPre.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'paragraph', 'image', 'quote', 'heading', 'list', 'paragraph'
+  ]);
+  assert.equal(nyerPre.stats.paragraphs, 4);
+  const nyerPreAll = nyerPre.blocks.map((b) => b.text || (b.items || []).join(' ')).join('\n');
+  const nyerPreOrder = ['NYER_P1', 'NYER_P2', 'NYER_RICH', 'NYER_QUOTE', 'NYER_HEADING', 'NYER_LIST_1', 'NYER_LIST_2', 'NYER_LAST']
+    .map((k) => nyerPreAll.indexOf(k));
+  assert.ok(nyerPreOrder.every((idx) => idx >= 0), `缺少正文内容：${nyerPreOrder}`);
+  assert.deepEqual(nyerPreOrder.slice().sort((a, b) => a - b), nyerPreOrder, '正文块应保持文档顺序');
+  assert.ok(nyerPre.blocks[0].text.includes('cautiously constructive'), 'dropcap 包裹的首段不能漏掉');
+  const nyerPreRich = nyerPre.blocks.find((b) => b.type === 'paragraph' && b.text.includes('NYER_RICH'));
+  assert.ok(nyerPreRich.text.includes('next six months'));
+  assert.ok(nyerPreRich.text.includes('fragile equilibrium'));
+  assert.ok(!/[<>]/.test(nyerPreRich.text));
+  const nyerPreImage = nyerPre.blocks.find((b) => b.type === 'image');
+  assert.equal(nyerPreImage.src, 'https://media.newyorker.com/photos/nyr-inline/lg.jpg');
+  assert.ok(nyerPreImage.caption.includes('NYER_INLINE_CAPTION'));
+  assert.ok(nyerPreImage.caption.includes('Photograph by Jane Doe for The New Yorker'));
+  assert.ok(nyerPre.blocks.find((b) => b.type === 'quote').text.includes('The market can live with uncertainty'));
+  assert.deepEqual(nyerPre.blocks.find((b) => b.type === 'list').items, [
+    'NYER_LIST_1: Shipping insurers have already raised premiums for the route by forty per cent.',
+    'NYER_LIST_2: Energy buyers are extending contracts that once ran for three months to a full year.'
+  ]);
+  assert.ok(!hasText(nyerPre, 'NYER_DOM_PREVIEW_ONLY'), 'DOM 中的试读段落不应覆盖内嵌状态全文');
+  assert.ok(!hasText(nyerPre, 'NYER_NEWSLETTER_NOISE'));
+  assert.ok(!hasText(nyerPre, 'Subscribe to keep reading'));
+  assert.ok(!hasText(nyerPre, 'NYER_SOCIAL_TITLE_SHOULD_NOT_BE_USED'));
+  assert.deepEqual(nyerPre.extraction.warnings, []);
+  assert.equal(nyerPre.extraction.confidence, 'high');
+  await closeTarget(nyerPrePage.targetId);
+
+  step('A2m · 半岛电视台真实结构：合并多个 .wysiwyg 正文块');
+  const ajPage = await openPage(`https://www.aljazeera.com:${sitePort}/aljazeera-split`, { label: 'aljazeera-split-extract' });
+  await injectEngine(ajPage);
+  const ajArticle = await extractOn(ajPage);
+  info(summarize(ajArticle));
+  assert.equal(ajArticle.ok, true);
+  assert.equal(ajArticle.extraction.source, 'site-dom');
+  assert.equal(ajArticle.extraction.ruleId, 'aljazeera');
+  assert.equal(ajArticle.extraction.methodDetail, 'Al Jazeera · 合并多个 .wysiwyg 正文块');
+  assert.equal(ajArticle.title, 'Water shortage becomes a new normal');
+  assert.equal(ajArticle.byline, 'Samira Haddad');
+  assert.equal(ajArticle.publishedAt, '2026-12-30T09:00:00.000Z');
+  assert.equal(ajArticle.siteName, 'Al Jazeera');
+  assert.deepEqual(
+    ajArticle.blocks.map((b) => b.type),
+    ['paragraph', 'paragraph', 'quote', 'paragraph', 'list', 'paragraph']
+  );
+  assert.equal(ajArticle.stats.paragraphs, 4);
+  const ajAll = ajArticle.blocks.map((b) => b.text || '').join('\n');
+  const ajOrder = ['AJ_P1', 'AJ_RICH', 'AJ_P3', 'AJ_LAST'].map((k) => ajAll.indexOf(k));
+  assert.ok(ajOrder.every((idx) => idx >= 0), `缺少正文段落：${ajOrder}`);
+  assert.deepEqual(ajOrder.slice().sort((a, b) => a - b), ajOrder, '多个 .wysiwyg 正文块应按文档顺序合并');
+  const ajRich = ajArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('AJ_RICH'));
+  assert.ok(ajRich.text.includes('ration what remains'));
+  assert.ok(ajRich.text.includes('mostly dry'));
+  assert.ok(!/[<>]/.test(ajRich.text));
+  assert.ok(ajArticle.blocks.find((b) => b.type === 'quote').text.includes('harder to reach'));
+  assert.deepEqual(ajArticle.blocks.find((b) => b.type === 'list').items, [
+    'Fill tanks at night.',
+    'Repair leaking pipes first.',
+    'Share the weekly ledger.'
+  ]);
+  assert.ok(hasText(ajArticle, 'one week at a time'));
+  assert.ok(!hasText(ajArticle, 'ALJAZEERA_PROMO_NOISE'), '正文块之间的推广块不应进入正文');
+  assert.ok(!hasText(ajArticle, 'ALJAZEERA_RELATED_NOISE'), '正文块之间的相关推荐不应进入正文');
+  assert.ok(!hasText(ajArticle, 'Residents of a southern district are keeping their own ledger'), '导语不应重复进入正文');
+  assert.deepEqual(ajArticle.extraction.warnings, []);
+  assert.equal(ajArticle.extraction.confidence, 'high');
+  await closeTarget(ajPage.targetId);
+
+  step('A2n · 路透社真实结构：专属解析 [data-testid="ArticleBody"] + 清理「opens new tab」');
+  const reutersPage = await openPage(`https://www.reuters.com:${sitePort}/reuters-article`, { label: 'reuters-article-extract' });
+  await injectEngine(reutersPage);
+  const reutersArticle = await extractOn(reutersPage);
+  info(summarize(reutersArticle));
+  assert.equal(reutersArticle.ok, true);
+  assert.equal(reutersArticle.extraction.source, 'site-dom');
+  assert.equal(reutersArticle.extraction.ruleId, 'reuters');
+  assert.equal(reutersArticle.extraction.methodDetail, 'Reuters · [data-testid="ArticleBody"] 正文块');
+  assert.equal(reutersArticle.title, 'Oil steady as traders weigh supply');
+  assert.equal(reutersArticle.byline, 'Marta Silva');
+  assert.equal(reutersArticle.siteName, 'Reuters');
+  assert.equal(reutersArticle.stats.paragraphs, 3);
+  const reutersText = reutersArticle.blocks.filter((b) => b.type === 'paragraph').map((b) => b.text).join('\n');
+  assert.ok(reutersText.includes('the US Gulf Coast against signs of softer demand in Asia'), '隐藏的 opens new tab 应被清除且不破坏上下文');
+  assert.ok(reutersText.includes('the cartel expected to keep output steady through the winter'));
+  assert.ok(!reutersText.includes('opens new tab'));
+  assert.ok(!hasText(reutersArticle, 'RELATED_NOISE'));
+  assert.deepEqual(reutersArticle.extraction.warnings, []);
+  await closeTarget(reutersPage.targetId);
+
+  step('A2o · 华尔街日报真实结构：snippet 试读块，绝不读取 encryptedDataHash 密文');
+  const wsjPage = await openPage(`https://www.wsj.com:${sitePort}/wsj-article`, { label: 'wsj-article-extract' });
+  await injectEngine(wsjPage);
+  const wsjArticle = await extractOn(wsjPage);
+  info(summarize(wsjArticle));
+  assert.equal(wsjArticle.ok, true);
+  assert.equal(wsjArticle.extraction.source, 'embedded-state');
+  assert.equal(wsjArticle.extraction.ruleId, 'wsj');
+  assert.equal(wsjArticle.extraction.methodDetail, 'The Wall Street Journal · __NEXT_DATA__ snippet');
+  assert.equal(wsjArticle.title, 'Markets brace for a quieter January');
+  assert.equal(wsjArticle.description, 'Traders are looking past the year-end rally toward a calendar light on earnings.');
+  assert.equal(wsjArticle.byline, 'WSJ Staff');
+  assert.equal(wsjArticle.siteName, 'The Wall Street Journal');
+  assert.equal(wsjArticle.section, 'Markets');
+  assert.equal(wsjArticle.publishedAt, '2026-12-31T16:00:00.000Z');
+  assert.ok(wsjArticle.heroImage && wsjArticle.heroImage.src === 'https://images.wsj.net/im-wsj-lead?width=1280&size=1.499');
+  assert.ok(wsjArticle.heroImage.caption.includes('Photographer: Alex Flynn for WSJ'));
+  assert.deepEqual(wsjArticle.blocks.map((b) => b.type), ['image', 'paragraph', 'paragraph']);
+  assert.equal(wsjArticle.stats.paragraphs, 2);
+  assert.ok(wsjArticle.blocks[0].caption.includes('Traders on the floor of the New York Stock Exchange.'));
+  assert.ok(wsjArticle.blocks[0].caption.includes('Photographer: Alex Flynn for WSJ'));
+  const wsjP1 = wsjArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('WSJ_P1'));
+  assert.ok(wsjP1 && wsjP1.text.includes('The S&P 500 finished the session little changed'));
+  assert.ok(hasText(wsjArticle, 'WSJ_P2'));
+  assert.ok(!hasText(wsjArticle, 'WSJ_GARBLED_SHOULD_NOT_APPEAR'), '加密密文不能当正文');
+  assert.ok(!hasText(wsjArticle, 'QUJDREVGR0hJ'), 'base64 密文不能进入正文');
+  assert.ok(!hasText(wsjArticle, 'WSJ_DOM_P1'), '预览模式下应使用 snippet 而不是 DOM 预览');
+  assert.ok(!hasText(wsjArticle, 'Dow Jones'));
+  assert.ok(!hasText(wsjArticle, 'Continue reading your article'));
+  assert.ok(!hasText(wsjArticle, 'WSJ_DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.ok(!hasText(wsjArticle, 'WSJ_DOM_DESCRIPTION_SHOULD_BE_REPLACED'));
+  assert.ok(wsjArticle.extraction.paywallHints.length > 0);
+  assert.equal(wsjArticle.extraction.warnings.length, 1);
+  assert.equal(wsjArticle.extraction.warnings[0].code, 'paywall-hint');
+  assert.ok(wsjArticle.extraction.warnings[0].text.includes('仅向订阅用户下发全文'));
+  assert.equal(wsjArticle.extraction.confidence, 'low');
+  await closeTarget(wsjPage.targetId);
+
+  step('A2p · 华尔街日报真实结构：已解锁全文 snippet 的标题、列表、引文与配图');
+  const wsjFullPage = await openPage(`https://www.wsj.com:${sitePort}/wsj-full`, { label: 'wsj-full-extract' });
+  await injectEngine(wsjFullPage);
+  const wsjFull = await extractOn(wsjFullPage);
+  info(summarize(wsjFull));
+  assert.equal(wsjFull.ok, true);
+  assert.equal(wsjFull.extraction.source, 'embedded-state');
+  assert.equal(wsjFull.extraction.ruleId, 'wsj');
+  assert.equal(wsjFull.extraction.methodDetail, 'The Wall Street Journal · __NEXT_DATA__ snippet');
+  assert.equal(wsjFull.title, 'Markets brace for a quieter January');
+  assert.equal(wsjFull.description, 'Traders are looking past the year-end rally toward a calendar light on earnings.');
+  assert.equal(wsjFull.byline, 'Jane Reporter');
+  assert.equal(wsjFull.section, 'Markets · Stocks');
+  assert.equal(wsjFull.publishedAt, '2026-12-31T16:00:00.000Z');
+  assert.ok(wsjFull.heroImage && /im-wsj-lead\?/.test(wsjFull.heroImage.src));
+  assert.deepEqual(wsjFull.blocks.map((b) => b.type), [
+    'image', 'paragraph', 'heading', 'paragraph', 'list', 'quote', 'quote',
+    'image', 'heading', 'paragraph', 'paragraph'
+  ]);
+  assert.equal(wsjFull.stats.paragraphs, 4);
+  const wsjHead2 = wsjFull.blocks.find((b) => b.type === 'heading' && b.level === 2);
+  const wsjHead3 = wsjFull.blocks.find((b) => b.type === 'heading' && b.level === 3);
+  assert.equal(wsjHead2.text, 'A calmer stretch');
+  assert.equal(wsjHead3.text, 'What to watch');
+  const wsjFullP1 = wsjFull.blocks.find((b) => b.type === 'paragraph' && b.text.includes('WSJ_FULL_P1'));
+  assert.ok(wsjFullP1 && wsjFullP1.text.includes('WSJ_FULL_CO finished the session little changed'));
+  const wsjList = wsjFull.blocks.find((b) => b.type === 'list');
+  assert.equal(wsjList.ordered, false);
+  assert.deepEqual(wsjList.items, [
+    'Treasury yields held steady.',
+    'Energy shares lagged the broader market.',
+    'Earnings season starts next week.'
+  ]);
+  const wsjQuotes = wsjFull.blocks.filter((b) => b.type === 'quote');
+  assert.equal(wsjQuotes.length, 2);
+  assert.ok(wsjQuotes[0].text.includes('WSJ_BLOCKQUOTE'));
+  assert.ok(wsjQuotes[1].text.includes('WSJ_PULLQUOTE'));
+  assert.ok(wsjQuotes[1].text.includes('— A Portfolio Manager'));
+  const wsjFullImages = wsjFull.blocks.filter((b) => b.type === 'image');
+  assert.equal(wsjFullImages.length, 2);
+  assert.ok(wsjFullImages[1].src.includes('/im-wsj-inline'));
+  assert.ok(wsjFullImages[1].caption.includes('A trading screen showing Treasury yields.'));
+  assert.ok(wsjFullImages[1].caption.includes('Photo: Jane Doe for WSJ'));
+  assert.ok(hasText(wsjFull, 'WSJ_FULL_LAST'));
+  assert.ok(!hasText(wsjFull, 'WSJ_FULL_DOM_PREVIEW'));
+  assert.ok(!hasText(wsjFull, 'WSJ_GARBLED_SHOULD_NOT_APPEAR'));
+  assert.ok(!hasText(wsjFull, 'AD_INLINE_1'));
+  assert.deepEqual(wsjFull.extraction.warnings, []);
+  assert.equal(wsjFull.extraction.confidence, 'high');
+  await closeTarget(wsjFullPage.targetId);
+
+  step('A2q · 华尔街日报真实结构：订阅用户 DOM 全文回退、跳过行情芯片并清理版权哈希');
+  const wsjDomPage = await openPage(`https://www.wsj.com:${sitePort}/wsj-dom-full`, { label: 'wsj-dom-full-extract' });
+  await injectEngine(wsjDomPage);
+  const wsjDom = await extractOn(wsjDomPage);
+  info(summarize(wsjDom));
+  assert.equal(wsjDom.ok, true);
+  assert.equal(wsjDom.extraction.source, 'site-dom');
+  assert.equal(wsjDom.extraction.ruleId, 'wsj');
+  assert.equal(wsjDom.extraction.methodDetail, 'The Wall Street Journal · 页面正文容器');
+  assert.equal(wsjDom.title, 'Markets brace for a quieter January');
+  assert.deepEqual(wsjDom.blocks.map((b) => b.type), [
+    'heading', 'image', 'paragraph', 'paragraph', 'quote', 'list', 'paragraph', 'paragraph'
+  ]);
+  assert.equal(wsjDom.stats.paragraphs, 4);
+  assert.equal(wsjDom.blocks[0].text, 'WSJ_DOM_HEADING: A calmer stretch');
+  assert.ok(wsjDom.blocks[1].caption.includes('WSJ_DOM_CAPTION'));
+  assert.ok(wsjDom.blocks[1].caption.includes('Photo: DOM Credit'));
+  const wsjDomP1 = wsjDom.blocks.find((b) => b.type === 'paragraph' && b.text.includes('WSJ_DOM_P1'));
+  assert.ok(wsjDomP1 && wsjDomP1.text.includes('WSJ_DOM_CO is getting creative'));
+  assert.ok(!wsjDomP1.text.includes('0.91%'), '股票行情芯片不应进入正文');
+  assert.ok(!wsjDomP1.text.includes('pointing triangle'), '隐藏无障碍标签不应进入正文');
+  assert.ok(wsjDom.blocks.find((b) => b.type === 'quote').text.includes('WSJ_DOM_QUOTE'));
+  assert.deepEqual(wsjDom.blocks.find((b) => b.type === 'list').items, [
+    'WSJ_DOM_LI1: Treasury yields held steady.',
+    'WSJ_DOM_LI2: Energy shares lagged the broader market.'
+  ]);
+  const wsjDomLast = wsjDom.blocks.filter((b) => b.type === 'paragraph').pop();
+  assert.ok(wsjDomLast.text.includes('WSJ_DOM_LAST'));
+  assert.ok(wsjDomLast.text.endsWith('before adding to risk.'), `版权行应被截断清理：${wsjDomLast.text.slice(-80)}`);
+  assert.ok(!wsjDomLast.text.includes('Dow Jones'));
+  assert.ok(!wsjDomLast.text.includes('87990cbe'));
+  assert.ok(!hasText(wsjDom, 'WSJ_P1'), 'DOM 全文应优先于 snippet 试读');
+  assert.ok(!hasText(wsjDom, 'WSJ_GARBLED_SHOULD_NOT_APPEAR'));
+  assert.deepEqual(wsjDom.extraction.warnings, []);
+  assert.equal(wsjDom.extraction.confidence, 'high');
+  await closeTarget(wsjDomPage.targetId);
+
+  step('A2r · TechCrunch 真实结构：只解析 .entry-content，排除 TC+ 侧栏作者简介与 Topics');
+  const tcPage = await openPage(`https://techcrunch.com:${sitePort}/techcrunch-entry`, { label: 'techcrunch-entry-extract' });
+  await injectEngine(tcPage);
+  const tcArticle = await extractOn(tcPage);
+  info(summarize(tcArticle));
+  assert.equal(tcArticle.ok, true);
+  assert.equal(tcArticle.extraction.source, 'site-dom');
+  assert.equal(tcArticle.extraction.ruleId, 'techcrunch');
+  assert.equal(tcArticle.extraction.methodDetail, 'TechCrunch · .entry-content 正文块');
+  assert.equal(tcArticle.title, 'AI is coming up with math that even experts find strange');
+  assert.equal(tcArticle.description, 'TC_DESCRIPTION: Why mathematicians are rethinking what a proof looks like.');
+  assert.equal(tcArticle.byline, 'Connie Loizos');
+  assert.equal(tcArticle.publishedAt, '2026-12-31T18:00:00.000Z');
+  assert.equal(tcArticle.siteName, 'TechCrunch');
+  assert.deepEqual(tcArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'paragraph', 'list', 'paragraph'
+  ]);
+  assert.equal(tcArticle.stats.paragraphs, 5);
+  const tcAll = tcArticle.blocks.map((b) => b.text || (b.items || []).join(' ')).join('\n');
+  const tcOrder = ['TC_P1', 'TC_P2', 'TC_HEADING', 'TC_RICH', 'TC_P3', 'TC_LIST_1', 'TC_LIST_2', 'TC_LAST']
+    .map((k) => tcAll.indexOf(k));
+  assert.ok(tcOrder.every((idx) => idx >= 0), `缺少正文内容：${tcOrder}`);
+  assert.deepEqual(tcOrder.slice().sort((a, b) => a - b), tcOrder, '正文块应保持文档顺序');
+  const tcRich = tcArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('TC_RICH'));
+  assert.ok(tcRich.text.includes('don’t yet fully understand'));
+  assert.ok(!/[<>]/.test(tcRich.text));
+  const tcImage = tcArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(tcImage.src.includes('tc-inline.jpg'));
+  assert.ok(tcImage.caption.includes('TC_IMAGE_CAPTION'));
+  assert.deepEqual(tcArticle.blocks.find((b) => b.type === 'list').items, [
+    'TC_LIST_1: The proof was checked by a small team of referees.',
+    'TC_LIST_2: The method is already being applied to other open problems.'
+  ]);
+  assert.ok(!hasText(tcArticle, 'TC_AFFILIATE_NOISE'));
+  assert.ok(!hasText(tcArticle, 'TC_BIO_NOISE'));
+  assert.ok(!hasText(tcArticle, 'TC_RELATED_NOISE'));
+  assert.ok(!hasText(tcArticle, 'TC_AUTHOR_IMAGE_ALT'));
+  assert.ok(!hasText(tcArticle, 'Topics'));
+  assert.ok(!hasText(tcArticle, 'View Bio'));
+  assert.deepEqual(tcArticle.extraction.warnings, []);
+  assert.equal(tcArticle.extraction.confidence, 'high');
+  await closeTarget(tcPage.targetId);
+
+  step('A2s · 基督教科学箴言报真实结构：只取 data-field="body" 正文并保留图片，过滤多余模块');
+  const csmPage = await openPage(`https://www.csmonitor.com:${sitePort}/csmonitor-body`, { label: 'csmonitor-body-extract' });
+  await injectEngine(csmPage);
+  const csmArticle = await extractOn(csmPage);
+  info(summarize(csmArticle));
+  assert.equal(csmArticle.ok, true);
+  assert.equal(csmArticle.extraction.source, 'site-dom');
+  assert.equal(csmArticle.extraction.ruleId, 'csmonitor');
+  assert.equal(csmArticle.extraction.methodDetail, 'The Christian Science Monitor · data-field="body" 正文块');
+  assert.equal(csmArticle.title, 'How the economy leans on AI');
+  assert.equal(csmArticle.description, 'CSM_DESCRIPTION: Economists say AI investment masked weaknesses elsewhere in 2026.');
+  assert.equal(csmArticle.byline, 'Laurent Belsie');
+  assert.equal(csmArticle.publishedAt, '2026-12-16T22:12:36.000Z');
+  assert.equal(csmArticle.siteName, 'The Christian Science Monitor');
+  assert.deepEqual(csmArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'heading', 'paragraph', 'image', 'paragraph', 'paragraph', 'heading', 'list', 'paragraph'
+  ]);
+  assert.equal(csmArticle.stats.paragraphs, 6);
+  const csmAll = csmArticle.blocks.map((b) => b.text || (b.items || []).join(' ')).join('\n');
+  const csmOrder = ['CSM_P1', 'CSM_P2', 'CSM_HEADING', 'CSM_RICH', 'CSM_P3', 'CSM_P4', 'CSM_HEADING2', 'CSM_LIST_1', 'CSM_LIST_2', 'CSM_LAST']
+    .map((k) => csmAll.indexOf(k));
+  assert.ok(csmOrder.every((idx) => idx >= 0), `缺少正文内容：${csmOrder}`);
+  assert.deepEqual(csmOrder.slice().sort((a, b) => a - b), csmOrder, '正文块应保持文档顺序');
+  const csmRich = csmArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('CSM_RICH'));
+  assert.ok(csmRich.text.includes('tech-heavy Nasdaq'));
+  assert.ok(csmRich.text.includes('both'));
+  assert.ok(!/[<>]/.test(csmRich.text));
+  const csmImage = csmArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(csmImage.src.includes('1216_NECON_stock_market.jpg'));
+  assert.ok(csmImage.caption.includes('CSM_CAPTION'));
+  assert.ok(csmImage.caption.includes('CSM_CREDIT'));
+  assert.deepEqual(csmArticle.blocks.find((b) => b.type === 'list').items, [
+    'CSM_LIST_1: Data-center investment remains concentrated in a handful of companies.',
+    'CSM_LIST_2: Borrowing costs could rise further if the central bank keeps rates high.'
+  ]);
+  for (const noise of [
+    'CSM_DECK_NOISE', 'CSM_BYLINE_NOISE', 'Play Pause',
+    'CSM_EDITOR_COMMENT_NOISE', 'Why we wrote this', 'CSM_ASIDE_NOISE', 'Recommended',
+    'CSM_NEWSLETTER_NOISE', 'CSM_PROMO_NOISE', 'NEXT UP', 'CSM_RELATED_NOISE',
+    'CSM_SUBSCRIBE_NOISE', 'Already a subscriber', 'Log in to hide ads'
+  ]) {
+    assert.ok(!hasText(csmArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(csmArticle.extraction.warnings, []);
+  assert.equal(csmArticle.extraction.confidence, 'high');
+  await closeTarget(csmPage.targetId);
+
+  step('A2t · ABC News 澳大利亚真实结构：__NEXT_DATA__ articledetail 描述树只取正文与图片');
+  const abcPage = await openPage(`https://www.abc.net.au:${sitePort}/abc-article`, { label: 'abc-article-extract' });
+  await injectEngine(abcPage);
+  const abcArticle = await extractOn(abcPage);
+  info(summarize(abcArticle));
+  assert.equal(abcArticle.ok, true);
+  assert.equal(abcArticle.extraction.source, 'embedded-state');
+  assert.equal(abcArticle.extraction.ruleId, 'abcnewsau');
+  assert.equal(abcArticle.extraction.methodDetail, 'ABC News (Australia) · __NEXT_DATA__ articledetail.text');
+  assert.equal(abcArticle.title, 'ABC_TITLE: How orbital data centres are shaping the next space race');
+  assert.equal(abcArticle.description, 'ABC_DESCRIPTION: As companies face pushback on land, they look to space for the solution.');
+  assert.equal(abcArticle.byline, 'Maddie Nixon, Michael Li');
+  assert.equal(abcArticle.publishedAt, '2027-01-02T03:40:27.000Z');
+  assert.equal(abcArticle.section, 'Science');
+  assert.equal(abcArticle.siteName, 'ABC News');
+  assert.deepEqual(abcArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'image', 'heading', 'quote', 'paragraph', 'quote', 'list', 'paragraph'
+  ]);
+  assert.equal(abcArticle.stats.paragraphs, 4);
+  const abcAll = abcArticle.blocks.map((b) => b.text || (b.items || []).join(' ') || b.caption || '').join('\n');
+  const abcOrder = ['ABC_STANDFIRST', 'ABC_P1', 'ABC_HEADING', 'ABC_PULLQUOTE', 'ABC_P2', 'ABC_BLOCKQUOTE', 'ABC_LIST_1', 'ABC_LIST_2', 'ABC_LAST']
+    .map((k) => abcAll.indexOf(k));
+  assert.ok(abcOrder.every((idx) => idx >= 0), `缺少正文内容：${abcOrder}`);
+  assert.deepEqual(abcOrder.slice().sort((a, b) => a - b), abcOrder, '正文块应保持文档顺序');
+  const abcP1 = abcArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('ABC_P1'));
+  assert.ok(abcP1.text.includes('ABC_RICH_EM: Several rivals are preparing their own demonstrations'));
+  assert.ok(!/[<>]/.test(abcP1.text));
+  const abcP2 = abcArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('ABC_P2'));
+  assert.ok(abcP2.text.includes('ABC_P2_LINK: heat pipes and radiators'));
+  assert.ok(!/[<>]/.test(abcP2.text));
+  const abcImage = abcArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(abcImage.src.includes('abc-body-image'));
+  assert.ok(abcImage.alt.includes('ABC_ALT'));
+  assert.ok(abcImage.caption.includes('ABC_IMAGE_CAPTION'));
+  assert.ok(abcImage.caption.includes('Supplied: ABC_CREDIT'));
+  assert.equal(abcArticle.blocks.find((b) => b.type === 'heading').text, 'ABC_HEADING: Why go to space?');
+  assert.equal(abcArticle.blocks.filter((b) => b.type === 'quote').length, 2);
+  assert.deepEqual(abcArticle.blocks.find((b) => b.type === 'list').items, [
+    'ABC_LIST_1: Launch costs have fallen sharply over the past decade.',
+    'ABC_LIST_2: Cooling hardware remains the hardest engineering problem.'
+  ]);
+  for (const noise of [
+    'DOM_TITLE_SHOULD_BE_REPLACED', 'DOM_DESCRIPTION_SHOULD_BE_REPLACED',
+    'ABC_BYLINE_NOISE', 'ABC_TOPIC_NOISE', 'ABC_POSTED_NOISE', 'ABC_HERO_CAPTION_NOISE',
+    'ABC_DOM_PREVIEW_NOISE', 'ABC_RECIRC_NOISE', 'ABC_NEWSLETTER_NOISE',
+    'ABC_RELATED_NOISE', 'ABC_ARTICLE_EMBED_NOISE', 'ABC_ARTICLE_EMBED_DESC_NOISE', 'ABC_VIDEO_NOISE'
+  ]) {
+    assert.ok(!hasText(abcArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(abcArticle.extraction.warnings, []);
+  assert.equal(abcArticle.extraction.confidence, 'high');
+  await closeTarget(abcPage.targetId);
+
+  step('A2u · 悉尼先驱晨报 Nine 真实结构：APOLLO_STATE body.blocks，过滤推广与相关阅读');
+  const smhPage = await openPage(`https://www.smh.com.au:${sitePort}/smh-article`, { label: 'smh-article-extract' });
+  await injectEngine(smhPage);
+  const smhArticle = await extractOn(smhPage);
+  info(summarize(smhArticle));
+  assert.equal(smhArticle.ok, true);
+  assert.equal(smhArticle.extraction.source, 'embedded-state');
+  assert.equal(smhArticle.extraction.ruleId, 'smh');
+  assert.equal(smhArticle.extraction.methodDetail, 'The Sydney Morning Herald · APOLLO_STATE body.blocks');
+  assert.equal(smhArticle.title, 'SMH_TITLE: Inside the new senior space at Freshwater');
+  assert.equal(smhArticle.description, 'SMH_DESCRIPTION: Students return to a redesigned campus after months of debate.');
+  assert.equal(smhArticle.byline, 'Emily Kowal');
+  assert.equal(smhArticle.publishedAt, '2027-01-02T08:30:00.000Z');
+  assert.equal(smhArticle.section, 'Education');
+  assert.equal(smhArticle.siteName, 'The Sydney Morning Herald');
+  assert.deepEqual(smhArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'image', 'paragraph', 'list', 'paragraph'
+  ]);
+  assert.equal(smhArticle.stats.paragraphs, 4);
+  const smhP1 = smhArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('SMH_P1'));
+  assert.ok(smhP1.text.includes('SMH_LINK_TEXT: described'));
+  assert.ok(!/[<>]/.test(smhP1.text));
+  const smhRich = smhArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('SMH_RICH'));
+  assert.ok(smhRich.text.includes('calm and open'));
+  assert.ok(smhRich.text.includes('quiet corners'));
+  assert.ok(!/[<>]/.test(smhRich.text));
+  const smhImage = smhArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(smhImage.src.includes('a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'));
+  assert.ok(smhImage.alt.includes('SMH_ALT'));
+  assert.ok(smhImage.caption.includes('SMH_IMAGE_CAPTION'));
+  assert.ok(smhImage.caption.includes('SMH_CREDIT'));
+  assert.deepEqual(smhArticle.blocks.find((b) => b.type === 'list').items, [
+    'SMH_LIST_1: The new space opens at the start of term one.',
+    'SMH_LIST_2: Senior students will keep their own entry gate.'
+  ]);
+  for (const noise of [
+    'DOM_TITLE_SHOULD_BE_REPLACED', 'DOM_DESCRIPTION_SHOULD_BE_REPLACED',
+    'SMH_DOM_BODY_COPY_SHOULD_NOT_BE_USED', 'SMH_DOM_BYLINE_NOISE', 'SMH_DOM_CAPTION_NOISE',
+    'SMH_ASIDE_NOISE', 'SMH_TAG_NOISE', 'SMH_BIO_NOISE',
+    'SMH_NEWSLETTER_NOISE', 'Sign up to receive our Evening Edition newsletter',
+    'SMH_RELATED_NOISE', 'Read more of our Education coverage', 'License this article',
+    'maximum number of saved items'
+  ]) {
+    assert.ok(!hasText(smhArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(smhArticle.extraction.warnings, []);
+  assert.equal(smhArticle.extraction.confidence, 'high');
+  await closeTarget(smhPage.targetId);
+
+  step('A2v · 时代报 Nine 真实结构：同一 Nine 解析器按站点名称与规则生效');
+  const agePage = await openPage(`https://www.theage.com.au:${sitePort}/theage-article`, { label: 'theage-article-extract' });
+  await injectEngine(agePage);
+  const ageArticle = await extractOn(agePage);
+  info(summarize(ageArticle));
+  assert.equal(ageArticle.ok, true);
+  assert.equal(ageArticle.extraction.source, 'embedded-state');
+  assert.equal(ageArticle.extraction.ruleId, 'theage');
+  assert.equal(ageArticle.extraction.methodDetail, 'The Age · APOLLO_STATE body.blocks');
+  assert.equal(ageArticle.title, 'AGE_TITLE: A new senior courtyard opens in Melbourne');
+  assert.equal(ageArticle.description, 'AGE_DESCRIPTION: Parents and students tour the rebuilt school facilities.');
+  assert.equal(ageArticle.byline, 'Bridie Smith');
+  assert.equal(ageArticle.section, 'Victoria');
+  assert.equal(ageArticle.siteName, 'The Age');
+  assert.deepEqual(ageArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'image', 'paragraph', 'list', 'paragraph'
+  ]);
+  const ageAll = ageArticle.blocks.map((b) => b.text || (b.items || []).join(' ') || b.caption || '').join('\n');
+  for (const marker of ['AGE_P1', 'AGE_LINK_TEXT', 'AGE_IMAGE_CAPTION', 'AGE_RICH', 'AGE_P3', 'AGE_LIST_1', 'AGE_LIST_2']) {
+    assert.ok(ageAll.includes(marker), `缺少正文内容：${marker}`);
+  }
+  for (const noise of ['AGE_NEWSLETTER_NOISE', 'AGE_RELATED_NOISE', 'AGE_ASIDE_NOISE', 'AGE_BIO_NOISE', 'AGE_DOM_BODY_COPY_SHOULD_NOT_BE_USED']) {
+    assert.ok(!hasText(ageArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.ok(ageArticle.blocks.find((b) => b.type === 'image').src.includes('b2c3d4e5f60718293a4b5c6d7e8f9012345678901'));
+  assert.deepEqual(ageArticle.extraction.warnings, []);
+  assert.equal(ageArticle.extraction.confidence, 'high');
+  await closeTarget(agePage.targetId);
+
+  step('A2w · 悉尼先驱晨报直播博客：按时间顺序合并 LiveArticleAsset 的 Post 更新');
+  const smhLivePage = await openPage(`https://www.smh.com.au:${sitePort}/smh-live`, { label: 'smh-live-extract' });
+  await injectEngine(smhLivePage);
+  const smhLive = await extractOn(smhLivePage);
+  info(summarize(smhLive));
+  assert.equal(smhLive.ok, true);
+  assert.equal(smhLive.extraction.source, 'embedded-state');
+  assert.equal(smhLive.extraction.ruleId, 'smh');
+  assert.equal(smhLive.extraction.methodDetail, 'The Sydney Morning Herald · APOLLO_STATE LiveArticleAsset posts');
+  assert.equal(smhLive.title, 'SMH_LIVE_TITLE: US attacks Iran live updates');
+  assert.equal(smhLive.description, 'SMH_LIVE_DESCRIPTION: Follow the latest developments as they happen.');
+  assert.equal(smhLive.byline, 'Rachel Rasker, Sarah McPhee');
+  assert.equal(smhLive.publishedAt, '2027-01-02T10:00:00.000Z');
+  assert.equal(smhLive.section, 'World');
+  assert.deepEqual(smhLive.blocks.map((b) => b.type), ['heading', 'paragraph', 'heading', 'paragraph']);
+  assert.equal(smhLive.blocks[0].text, 'SMH_LIVE_POST_EARLY: Strikes reported near Tehran');
+  assert.equal(smhLive.blocks[2].text, 'SMH_LIVE_POST_LATE: Flights cancelled across the region');
+  const smhLiveAll = smhLive.blocks.map((b) => b.text || '').join('\n');
+  assert.ok(smhLiveAll.includes('SMH_LIVE_UPDATE_EARLY'));
+  assert.ok(smhLiveAll.includes('SMH_LIVE_UPDATE_LATE'));
+  assert.ok(smhLiveAll.indexOf('SMH_LIVE_UPDATE_EARLY') < smhLiveAll.indexOf('SMH_LIVE_UPDATE_LATE'), '直播更新应按发布时间排序');
+  assert.ok(!hasText(smhLive, 'SMH_LIVE_READMORE_NOISE'));
+  assert.ok(!hasText(smhLive, 'Read more'));
+  assert.ok(!hasText(smhLive, 'SMH_LIVE_DOM_NOISE'));
+  assert.ok(!hasText(smhLive, 'DOM_TITLE_SHOULD_BE_REPLACED'));
+  assert.deepEqual(smhLive.extraction.warnings, []);
+  await closeTarget(smhLivePage.targetId);
+
+  step('A2x · 澳大利亚人报 News DNA：只取 #story-primary 正文，过滤播放器、广告与推荐');
+  const taPage = await openPage(`https://www.theaustralian.com.au:${sitePort}/theaustralian-article`, { label: 'theaustralian-article-extract' });
+  await injectEngine(taPage);
+  const taArticle = await extractOn(taPage);
+  info(summarize(taArticle));
+  assert.equal(taArticle.ok, true);
+  assert.equal(taArticle.extraction.source, 'site-dom');
+  assert.equal(taArticle.extraction.ruleId, 'theaustralian');
+  assert.equal(taArticle.extraction.methodDetail, 'The Australian · #story-primary 正文块');
+  assert.equal(taArticle.title, 'TA_TITLE: PM warns of economic pain as conflict escalates');
+  assert.equal(taArticle.description, 'TA_DESCRIPTION: The Prime Minister warned that the conflict will affect households at home.');
+  assert.equal(taArticle.byline, 'Blair Jackson');
+  assert.equal(taArticle.publishedAt, '2027-01-02T01:34:00.000Z');
+  assert.equal(taArticle.siteName, 'The Australian');
+  assert.deepEqual(taArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'image', 'heading', 'paragraph', 'list', 'paragraph'
+  ]);
+  assert.equal(taArticle.stats.paragraphs, 4);
+  const taAll = taArticle.blocks.map((b) => b.text || (b.items || []).join(' ') || b.caption || '').join('\n');
+  const taOrder = ['TA_P1', 'TA_RICH', 'TA_HEADING', 'TA_P2', 'TA_LIST_1', 'TA_LIST_2', 'TA_LAST']
+    .map((k) => taAll.indexOf(k));
+  assert.ok(taOrder.every((idx) => idx >= 0), `缺少正文内容：${taOrder}`);
+  assert.deepEqual(taOrder.slice().sort((a, b) => a - b), taOrder, '正文块应保持文档顺序');
+  const taRich = taArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('TA_RICH'));
+  assert.ok(taRich.text.includes('halt attacks on commercial shipping'));
+  assert.ok(!/[<>]/.test(taRich.text));
+  const taImage = taArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(taImage.src.includes('ta-inline-image'));
+  assert.ok(taImage.caption.includes('TA_IMAGE_CAPTION'));
+  assert.deepEqual(taArticle.blocks.find((b) => b.type === 'list').items, [
+    'TA_LIST_1: Freight insurers have raised premiums for the route.',
+    'TA_LIST_2: Airlines are rerouting flights around closed airspace.'
+  ]);
+  for (const noise of [
+    'TA_INTRO_META_NOISE', 'TA_BYLINE_NOISE', 'TA_PLAYER_NOISE', 'TA_OUTBRAIN_NOISE',
+    'TA_AD_NOISE', 'TA_MORE_COVERAGE_NOISE', 'TA_VIDEO_NOISE', 'TA_NEWSLETTER_NOISE',
+    'TA_RELATED_NOISE', 'TA_SECONDARY_NOISE', 'TA_FOOTER_NOISE', 'Video Player is loading'
+  ]) {
+    assert.ok(!hasText(taArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(taArticle.extraction.warnings, []);
+  assert.equal(taArticle.extraction.confidence, 'high');
+  await closeTarget(taPage.targetId);
+
+  step('A2y · 澳大利亚人报订阅跳转页：明确提示未下发正文，不把订阅套餐当正文');
+  const taSubPage = await openPage(
+    `https://www.theaustralian.com.au:${sitePort}/subscribe/news/1/?sourceCode=TAWEB&dest=https%3A%2F%2Fwww.theaustralian.com.au%2Fnation%2Fstory%2Fnews-story%2Fabc123`,
+    { label: 'theaustralian-subscribe-wall' }
+  );
+  await injectEngine(taSubPage);
+  const taSub = await extractOn(taSubPage);
+  info(summarize(taSub));
+  assert.equal(taSub.ok, false);
+  assert.equal(taSub.blocks.length, 0);
+  assert.equal(taSub.stats.chars, 0);
+  assert.equal(taSub.extraction.ruleId, 'theaustralian');
+  assert.equal(taSub.extraction.confidence, 'low');
+  assert.ok(
+    taSub.extraction.warnings.some((w) => w.code === 'paywall-hint' && w.text.includes('订阅页面') && w.text.includes('登录或订阅')),
+    `应提示订阅跳转页无正文：${JSON.stringify(taSub.extraction.warnings)}`
+  );
+  for (const noise of ['TA_SUBSCRIBE_PROMO_NOISE', 'TA_SUBSCRIBE_PRICE_NOISE', 'TA_SUBSCRIBE_NOISE', 'All your summer news']) {
+    assert.ok(!hasText(taSub, noise), `订阅页推广内容不应进入正文：${noise}`);
+  }
+  await closeTarget(taSubPage.targetId);
+
+  step('A2z · Fox News 真实结构：只解析 .article-body 正文，过滤视频、朗读、广告与导流链接');
+  const foxPage = await openPage(`https://www.foxnews.com:${sitePort}/foxnews-article`, { label: 'foxnews-article-extract' });
+  await injectEngine(foxPage);
+  const foxArticle = await extractOn(foxPage);
+  info(summarize(foxArticle));
+  assert.equal(foxArticle.ok, true);
+  assert.equal(foxArticle.extraction.source, 'site-dom');
+  assert.equal(foxArticle.extraction.ruleId, 'foxnews');
+  assert.equal(foxArticle.extraction.methodDetail, 'Fox News · .article-body 正文块');
+  assert.equal(foxArticle.title, 'FOX_TITLE: Trump warns conflict is far from over');
+  assert.equal(foxArticle.description, 'FOX_DESCRIPTION: The U.S. dropped a massive bomb on an Iranian island as the conflict escalated.');
+  assert.equal(foxArticle.byline, 'Morgan Phillips');
+  assert.equal(foxArticle.publishedAt, '2027-01-02T03:29:27.000Z');
+  assert.equal(foxArticle.siteName, 'Fox News');
+  assert.deepEqual(foxArticle.blocks.map((b) => b.type), [
+    'paragraph', 'paragraph', 'image', 'heading', 'paragraph', 'paragraph'
+  ]);
+  assert.equal(foxArticle.stats.paragraphs, 4);
+  const foxAll = foxArticle.blocks.map((b) => b.text || (b.items || []).join(' ') || b.caption || '').join('\n');
+  const foxOrder = ['FOX_P1', 'FOX_RICH', 'FOX_HEADING', 'FOX_P2', 'FOX_P3'].map((k) => foxAll.indexOf(k));
+  assert.ok(foxOrder.every((idx) => idx >= 0), `缺少正文内容：${foxOrder}`);
+  assert.deepEqual(foxOrder.slice().sort((a, b) => a - b), foxOrder, '正文块应保持文档顺序');
+  const foxRich = foxArticle.blocks.find((b) => b.type === 'paragraph' && b.text.includes('FOX_RICH'));
+  assert.ok(foxRich.text.includes('President Donald Trump'));
+  assert.ok(foxRich.text.includes('FOX_STRONG: a dramatic escalation'));
+  assert.ok(!/[<>]/.test(foxRich.text));
+  const foxImage = foxArticle.blocks.find((b) => b.type === 'image');
+  assert.ok(foxImage.src.includes('fox-inline.jpg'));
+  assert.ok(foxImage.alt.includes('FOX_ALT'));
+  assert.ok(foxImage.caption.includes('FOX_IMAGE_CAPTION'));
+  assert.equal(foxArticle.blocks.find((b) => b.type === 'heading').text, 'FOX_HEADING: What happens next');
+  for (const noise of [
+    'FOX_BYLINE_NOISE', 'FOX_HEADER_NOISE', 'FOX_VIDEO_NOISE', 'FOX_VIDEO_DESC_NOISE',
+    'FOX_AUDIO_NOISE', 'FOX_AD_NOISE', 'FOX_AD_NOISE_2', 'FOX_RELATED_LINK_NOISE',
+    'CLICK HERE TO DOWNLOAD THE FOX NEWS APP', 'FOX_AUTHOR_BIO_NOISE',
+    'FOX_ASIDE_NOISE', 'FOX_FOOTER_NOISE'
+  ]) {
+    assert.ok(!hasText(foxArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(foxArticle.extraction.warnings, []);
+  assert.equal(foxArticle.extraction.confidence, 'high');
+  await closeTarget(foxPage.targetId);
 
   step('A3 · 通用页面：JSON-LD articleBody（含 HTML，且不应执行内嵌脚本）');
   const ldPage = await openPage(`${baseUrl}/jsonld`, { label: 'jsonld-extract' });
@@ -1213,7 +2362,299 @@ async function run() {
     assert.equal(matched.length, 1, `${marker} 应单独成段`);
   }
   assert.ok(!hasText(globalTimesArticle, 'RELATED_NOISE'), '不应包含相关推荐');
+  assert.ok(!globalTimesParagraphs.some((text) => /^Global Times$/.test(text)), '文末单独的 Global Times 署名行应被清理');
   await closeTarget(globalTimesPage.targetId);
+
+  step('A13 · 卫报真实结构：只解析 .article-body-commercial-selector，过滤新闻邮件与主题/分享/作者简介');
+  const guardianPage = await openPage(`https://www.theguardian.com:${sitePort}/guardian-article`, { label: 'guardian-article-extract' });
+  await injectEngine(guardianPage);
+  const guardianArticle = await extractOn(guardianPage);
+  info(summarize(guardianArticle));
+  assert.equal(guardianArticle.ok, true);
+  assert.equal(guardianArticle.extraction.source, 'site-dom');
+  assert.equal(guardianArticle.extraction.ruleId, 'guardian');
+  assert.equal(guardianArticle.extraction.methodDetail, 'The Guardian · .article-body-commercial-selector 正文块');
+  assert.equal(guardianArticle.title, 'How cities are redesigning the morning commute');
+  assert.equal(guardianArticle.byline, 'Alex Example');
+  assert.equal(guardianArticle.siteName, 'The Guardian');
+  assert.equal(guardianArticle.section, 'Cities');
+  assert.equal(guardianArticle.stats.paragraphs, 4);
+  assert.ok(guardianArticle.blocks.some((b) => b.type === 'heading' && b.text.includes('GUARDIAN_H2')));
+  assert.ok(guardianArticle.blocks.some((b) => b.type === 'quote' && b.text.includes('GUARDIAN_QUOTE')));
+  const guardianImages = guardianArticle.blocks.filter((b) => b.type === 'image');
+  assert.equal(guardianImages.length, 1);
+  assert.ok(guardianImages[0].caption.includes('GUARDIAN_CAPTION'));
+  assert.ok(!hasText(guardianArticle, 'View image in fullscreen'), '图片放大按钮文字不应进入正文');
+  for (const noise of ['GUARDIAN_NEWSLETTER_NOISE', 'GUARDIAN_SHARE_ISLAND_NOISE', 'Explore more on these topics', 'Reuse this content', 'is a Guardian foreign affairs commentator']) {
+    assert.ok(!hasText(guardianArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(guardianArticle.extraction.warnings, []);
+  assert.equal(guardianArticle.extraction.confidence, 'high');
+  await closeTarget(guardianPage.targetId);
+
+  step('A14 · 内置站点禁用统一引擎：卫报页面缺少专属正文容器时不得回退到 JSON-LD/通用 DOM/摘要');
+  const guardianTrapPage = await openPage(`https://www.theguardian.com:${sitePort}/guardian-fallback-trap`, { label: 'guardian-fallback-trap' });
+  await injectEngine(guardianTrapPage);
+  const guardianTrap = await extractOn(guardianTrapPage);
+  info(summarize(guardianTrap));
+  assert.equal(guardianTrap.ok, false);
+  assert.equal(guardianTrap.blocks.length, 0);
+  assert.equal(guardianTrap.extraction.ruleId, 'guardian');
+  assert.equal(guardianTrap.extraction.source, 'none');
+  assert.equal(guardianTrap.extraction.confidence, 'low');
+  assert.ok(guardianTrap.extraction.warnings.some((w) => w.code === 'no-content'));
+  assert.ok(!hasText(guardianTrap, 'GUARDIAN_TRAP_JSONLD_NOISE'));
+  assert.ok(!hasText(guardianTrap, 'GUARDIAN_TRAP_GENERIC_NOISE'));
+  await closeTarget(guardianTrapPage.targetId);
+
+  step('A15 · 美联社真实结构：只解析 .RichTextStoryBody，过滤 Infobox、相关阅读、广告与资助说明');
+  const apPage = await openPage(`https://apnews.com:${sitePort}/apnews-article`, { label: 'apnews-article-extract' });
+  await injectEngine(apPage);
+  const apArticle = await extractOn(apPage);
+  info(summarize(apArticle));
+  assert.equal(apArticle.ok, true);
+  assert.equal(apArticle.extraction.source, 'site-dom');
+  assert.equal(apArticle.extraction.ruleId, 'apnews');
+  assert.equal(apArticle.extraction.methodDetail, 'AP News · .RichTextStoryBody 正文块');
+  assert.equal(apArticle.title, 'Storm prompts widespread travel warnings');
+  assert.equal(apArticle.byline, 'Cara Test');
+  assert.equal(apArticle.siteName, 'AP News');
+  assert.equal(apArticle.section, 'Weather');
+  assert.equal(apArticle.stats.paragraphs, 4);
+  assert.ok(apArticle.blocks.some((b) => b.type === 'heading' && b.text.includes('AP_H2')));
+  for (const noise of ['Follow live updates', 'AP_AD_NOISE', 'AP_RELATED_NOISE', 'AP_FUNDING_NOISE', 'AP_RELATED_LINE_NOISE', 'AP_SIDEBAR_NOISE']) {
+    assert.ok(!hasText(apArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(apArticle.extraction.warnings, []);
+  assert.notEqual(apArticle.extraction.confidence, 'low');
+  await closeTarget(apPage.targetId);
+
+  step('A16 · CNBC 真实结构：只解析 .ArticleBody-articleBody，保留图片/图注并清理行情、新闻邮件与导流块');
+  const cnbcPage = await openPage(`https://www.cnbc.com:${sitePort}/cnbc-article`, { label: 'cnbc-article-extract' });
+  await injectEngine(cnbcPage);
+  const cnbcArticle = await extractOn(cnbcPage);
+  info(summarize(cnbcArticle));
+  assert.equal(cnbcArticle.ok, true);
+  assert.equal(cnbcArticle.extraction.source, 'site-dom');
+  assert.equal(cnbcArticle.extraction.ruleId, 'cnbc');
+  assert.equal(cnbcArticle.extraction.methodDetail, 'CNBC · .ArticleBody-articleBody 正文块');
+  assert.equal(cnbcArticle.title, 'Housing market faces a cooler spring');
+  assert.equal(cnbcArticle.byline, 'Diana Test');
+  assert.equal(cnbcArticle.siteName, 'CNBC');
+  assert.equal(cnbcArticle.stats.paragraphs, 3);
+  assert.ok(cnbcArticle.blocks.some((b) => b.type === 'heading' && b.text.includes('CNBC_H2')));
+  const cnbcImages = cnbcArticle.blocks.filter((b) => b.type === 'image');
+  assert.equal(cnbcImages.length, 1, '带图片的正文图应保留，懒加载占位图不应生成图片块');
+  assert.ok(cnbcImages[0].caption.includes('CNBC_IMAGE_CAPTION'));
+  assert.ok(cnbcImages[0].caption.includes('Test Credit'));
+  for (const noise of ['CNBC_SHARE_NOISE', 'In this article', 'CREATE FREE ACCOUNT', 'CNBC_NEWSLETTER_INTRO_NOISE', 'CNBC_LAZY_CAPTION_NOISE', 'CNBC_RELATED_NOISE', 'CNBC_AD_NOISE', 'CNBC_PREFERRED_NOISE', 'Choose CNBC as your preferred source']) {
+    assert.ok(!hasText(cnbcArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(cnbcArticle.extraction.warnings, []);
+  assert.notEqual(cnbcArticle.extraction.confidence, 'low');
+  await closeTarget(cnbcPage.targetId);
+
+  step('A17 · 法新社真实结构：只解析 .afp-story-page__body，并把 AFP 小标题转为标题');
+  const afpPage = await openPage(`https://www.afp.com:${sitePort}/afp-article`, { label: 'afp-article-extract' });
+  await injectEngine(afpPage);
+  const afpArticle = await extractOn(afpPage);
+  info(summarize(afpArticle));
+  assert.equal(afpArticle.ok, true);
+  assert.equal(afpArticle.extraction.source, 'site-dom');
+  assert.equal(afpArticle.extraction.ruleId, 'afp');
+  assert.equal(afpArticle.extraction.methodDetail, 'AFP · .afp-story-page__body 正文块');
+  assert.equal(afpArticle.title, 'Carmaker reports record deliveries');
+  assert.equal(afpArticle.siteName, 'AFP');
+  assert.equal(afpArticle.stats.paragraphs, 3);
+  const afpHeadings = afpArticle.blocks.filter((b) => b.type === 'heading');
+  assert.equal(afpHeadings.length, 1);
+  assert.equal(afpHeadings[0].text, 'A new chapter');
+  assert.ok(!hasText(afpArticle, 'AFP_RELATED_NOISE'));
+  assert.deepEqual(afpArticle.extraction.warnings, []);
+  assert.notEqual(afpArticle.extraction.confidence, 'low');
+  await closeTarget(afpPage.targetId);
+
+  step('A18 · CBC News 真实结构：只解析 .story，保留列表/图片图注并把粗体小标题转为标题');
+  const cbcPage = await openPage(`https://www.cbc.ca:${sitePort}/cbc-article`, { label: 'cbc-article-extract' });
+  await injectEngine(cbcPage);
+  const cbcArticle = await extractOn(cbcPage);
+  info(summarize(cbcArticle));
+  assert.equal(cbcArticle.ok, true);
+  assert.equal(cbcArticle.extraction.source, 'site-dom');
+  assert.equal(cbcArticle.extraction.ruleId, 'cbc');
+  assert.equal(cbcArticle.extraction.methodDetail, 'CBC News · .story 正文块');
+  assert.equal(cbcArticle.title, 'Tax changes to watch in 2027');
+  assert.equal(cbcArticle.byline, 'Peter Test');
+  assert.equal(cbcArticle.siteName, 'CBC News');
+  assert.equal(cbcArticle.stats.paragraphs, 4);
+  const cbcHeadings = cbcArticle.blocks.filter((b) => b.type === 'heading').map((b) => b.text);
+  assert.ok(cbcHeadings.some((t) => t.includes('CBC_H2')));
+  assert.ok(cbcHeadings.includes('Filing date'), '只含 <strong> 的短段落应转为小标题');
+  const cbcImages = cbcArticle.blocks.filter((b) => b.type === 'image');
+  assert.equal(cbcImages.length, 1);
+  assert.ok(cbcImages[0].caption.includes('CBC_IMAGE_CAPTION'));
+  const cbcList = cbcArticle.blocks.find((b) => b.type === 'list');
+  assert.ok(cbcList && cbcList.items.length === 2);
+  for (const noise of ['CBC_AD_NOISE', 'CBC_RELATED_NOISE', 'CBC_AUTHOR_NOISE', 'With files from', 'CBC_FOOTER_NOISE']) {
+    assert.ok(!hasText(cbcArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(cbcArticle.extraction.warnings, []);
+  assert.notEqual(cbcArticle.extraction.confidence, 'low');
+  await closeTarget(cbcPage.targetId);
+
+  step('A19 · 国家邮报真实结构：优先读取页面内嵌的 .pmd-paywall-full-text 全文并清理推荐/作者简介');
+  const npPage = await openPage(`https://nationalpost.com:${sitePort}/nationalpost-article`, { label: 'nationalpost-article-extract' });
+  await injectEngine(npPage);
+  const npArticle = await extractOn(npPage);
+  info(summarize(npArticle));
+  assert.equal(npArticle.ok, true);
+  assert.equal(npArticle.extraction.source, 'site-dom');
+  assert.equal(npArticle.extraction.ruleId, 'nationalpost');
+  assert.equal(npArticle.extraction.methodDetail, 'National Post · .pmd-paywall-full-text 正文块');
+  assert.equal(npArticle.title, 'Province outlines new plan for hospitals');
+  assert.equal(npArticle.byline, 'Jordan Test');
+  assert.equal(npArticle.siteName, 'National Post');
+  assert.equal(npArticle.stats.paragraphs, 3);
+  assert.equal(npArticle.blocks.filter((b) => b.type === 'heading').length, 1);
+  assert.ok(hasText(npArticle, 'NP_P1'));
+  assert.ok(hasText(npArticle, 'NP_P3'));
+  assert.ok(!hasText(npArticle, 'NP_PREVIEW_P1'), '已有隐藏全文时不应只取试读段落');
+  for (const noise of ['NP_RECOMMENDED_NOISE', 'NP_GOOGLE_NOISE', 'NP_AUTHOR_BIO_NOISE', 'Take control of your search results', 'Recommended']) {
+    assert.ok(!hasText(npArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(npArticle.extraction.warnings, []);
+  assert.notEqual(npArticle.extraction.confidence, 'low');
+  await closeTarget(npPage.targetId);
+
+  step('A20 · 国家邮报截断试读：只提取已下发试读并明确提示全文未下发');
+  const npTrimmedPage = await openPage(`https://nationalpost.com:${sitePort}/nationalpost-trimmed`, { label: 'nationalpost-trimmed-extract' });
+  await injectEngine(npTrimmedPage);
+  const npTrimmed = await extractOn(npTrimmedPage);
+  info(summarize(npTrimmed));
+  assert.equal(npTrimmed.ok, true);
+  assert.equal(npTrimmed.extraction.ruleId, 'nationalpost');
+  assert.equal(npTrimmed.extraction.methodDetail, 'National Post · .article-content__content-group 试读片段');
+  assert.equal(npTrimmed.stats.paragraphs, 1);
+  assert.ok(hasText(npTrimmed, 'NP_TRIM_P1'));
+  assert.ok(!npTrimmed.blocks.some((b) => b.type === 'paragraph' && /^The$/.test(b.text)), '截断的悬空段落不应进入正文');
+  const npTrimHint = npTrimmed.extraction.warnings.find((w) => w.code === 'paywall-hint');
+  assert.ok(npTrimHint && npTrimHint.text.includes('试读片段') && npTrimHint.text.includes('国家邮报'));
+  assert.equal(npTrimmed.extraction.confidence, 'low');
+  await closeTarget(npTrimmedPage.targetId);
+
+  step('A21 · 多伦多星报真实结构：只解析 #article-body，保留订阅后段落并清理内嵌推荐/广告/署名');
+  const starPage = await openPage(`https://www.thestar.com:${sitePort}/thestar-article`, { label: 'thestar-article-extract' });
+  await injectEngine(starPage);
+  const starArticle = await extractOn(starPage);
+  info(summarize(starArticle));
+  assert.equal(starArticle.ok, true);
+  assert.equal(starArticle.extraction.source, 'site-dom');
+  assert.equal(starArticle.extraction.ruleId, 'thestar');
+  assert.equal(starArticle.extraction.methodDetail, 'Toronto Star · #article-body 正文块');
+  assert.equal(starArticle.title, 'Mayor calls for ceasefire after strikes');
+  assert.equal(starArticle.byline, 'Adshayah Test');
+  assert.equal(starArticle.siteName, 'Toronto Star');
+  assert.equal(starArticle.stats.paragraphs, 4);
+  for (const marker of ['TS_P1', 'TS_P2', 'TS_P3', 'TS_P4']) {
+    assert.ok(hasText(starArticle, marker), `缺少正文段落：${marker}`);
+  }
+  for (const noise of ['TS_RELATED_NOISE', 'TS_AD_LABEL_NOISE', 'TS_SIDEBAR_NOISE', 'With files from', 'TS_FOOTER_NOISE']) {
+    assert.ok(!hasText(starArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(starArticle.extraction.warnings, []);
+  assert.notEqual(starArticle.extraction.confidence, 'low');
+  await closeTarget(starPage.targetId);
+
+  step('A22 · 天空新闻真实结构：只解析 .sdc-article-body，转换图片组件并清理广告/推荐/新闻邮件/导流');
+  const skyPage = await openPage(`https://news.sky.com:${sitePort}/skynews-article`, { label: 'skynews-article-extract' });
+  await injectEngine(skyPage);
+  const skyArticle = await extractOn(skyPage);
+  info(summarize(skyArticle));
+  assert.equal(skyArticle.ok, true);
+  assert.equal(skyArticle.extraction.source, 'site-dom');
+  assert.equal(skyArticle.extraction.ruleId, 'skynewsuk');
+  assert.equal(skyArticle.extraction.methodDetail, 'Sky News · .sdc-article-body 正文块');
+  assert.equal(skyArticle.title, 'Stocks slip as investors weigh central bank outlook');
+  assert.equal(skyArticle.byline, 'Sky Test');
+  assert.equal(skyArticle.siteName, 'Sky News');
+  assert.equal(skyArticle.stats.paragraphs, 3);
+  assert.ok(skyArticle.blocks.some((b) => b.type === 'heading' && b.text.includes('SKY_H2')));
+  const skyImages = skyArticle.blocks.filter((b) => b.type === 'image');
+  assert.equal(skyImages.length, 2);
+  assert.ok(skyImages[0].caption.includes('SKY_IMAGE_CAPTION'));
+  assert.ok(skyImages[1].caption.includes('SKY_IMAGE2_CAPTION'));
+  for (const noise of ['SKY_AD_NOISE', 'SKY_RELATED_NOISE', 'SKY_NEWSLETTER_NOISE', 'SKY_ASIDE_NOISE', 'SKY_PROMO_NOISE', 'SKY_READMORE_NOISE', 'SKY_FOOTER_NOISE']) {
+    assert.ok(!hasText(skyArticle, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(skyArticle.extraction.warnings, []);
+  await closeTarget(skyPage.targetId);
+
+  step('A23 · 华尔街日报无 __NEXT_DATA__：仍从专属 DOM 正文容器提取，过滤视频说明/广告/推荐/付费墙');
+  const wsjDomOnlyPage = await openPage(`https://www.wsj.com:${sitePort}/wsj-dom-only`, { label: 'wsj-dom-only-extract' });
+  await injectEngine(wsjDomOnlyPage);
+  const wsjDomOnly = await extractOn(wsjDomOnlyPage);
+  info(summarize(wsjDomOnly));
+  assert.equal(wsjDomOnly.ok, true);
+  assert.equal(wsjDomOnly.extraction.source, 'site-dom');
+  assert.equal(wsjDomOnly.extraction.ruleId, 'wsj');
+  assert.equal(wsjDomOnly.extraction.methodDetail, 'The Wall Street Journal · 页面正文容器');
+  assert.equal(wsjDomOnly.title, 'Factories rethink the winter supply chain');
+  assert.equal(wsjDomOnly.byline, 'Rebecca Test');
+  assert.equal(wsjDomOnly.siteName, 'The Wall Street Journal');
+  assert.equal(wsjDomOnly.section, 'Business');
+  assert.equal(wsjDomOnly.stats.paragraphs, 3);
+  assert.ok(wsjDomOnly.blocks.some((b) => b.type === 'heading' && b.text.includes('WSJ_DOM_ONLY_H2')));
+  assert.ok(wsjDomOnly.blocks.some((b) => b.type === 'quote' && b.text.includes('WSJ_DOM_ONLY_QUOTE')));
+  const wsjDomList = wsjDomOnly.blocks.find((b) => b.type === 'list');
+  assert.ok(wsjDomList && wsjDomList.items.length === 2);
+  const wsjDomImages = wsjDomOnly.blocks.filter((b) => b.type === 'image');
+  assert.equal(wsjDomImages.length, 1);
+  assert.ok(wsjDomImages[0].caption.includes('WSJ_DOM_ONLY_CAPTION'));
+  for (const noise of ['WSJ_VIDEO_CAPTION_NOISE', 'WSJ_DOM_RELATED_NOISE', 'WSJ_PAYWALL_NOISE', 'Continue reading your article', 'Save', 'Share']) {
+    assert.ok(!hasText(wsjDomOnly, noise), `非正文内容不应进入正文：${noise}`);
+  }
+  assert.deepEqual(wsjDomOnly.extraction.warnings, []);
+  assert.notEqual(wsjDomOnly.extraction.confidence, 'low');
+  await closeTarget(wsjDomOnlyPage.targetId);
+
+  step('A24 · 华尔街日报改版 DOM：没有 data-type="paragraph" 时只解析专属正文容器');
+  const wsjPlainPage = await openPage(`https://www.wsj.com:${sitePort}/wsj-plain-dom`, { label: 'wsj-plain-dom-extract' });
+  await injectEngine(wsjPlainPage);
+  const wsjPlain = await extractOn(wsjPlainPage);
+  info(summarize(wsjPlain));
+  assert.equal(wsjPlain.ok, true);
+  assert.equal(wsjPlain.extraction.source, 'site-dom');
+  assert.equal(wsjPlain.extraction.ruleId, 'wsj');
+  assert.equal(wsjPlain.extraction.methodDetail, 'The Wall Street Journal · 页面正文容器');
+  assert.equal(wsjPlain.title, 'Retailers trim holiday discounts');
+  assert.equal(wsjPlain.byline, 'Jane Test');
+  assert.equal(wsjPlain.stats.paragraphs, 2);
+  assert.ok(wsjPlain.blocks.some((b) => b.type === 'heading' && b.text.includes('WSJ_PLAIN_H2')));
+  const wsjPlainImages = wsjPlain.blocks.filter((b) => b.type === 'image');
+  assert.equal(wsjPlainImages.length, 1);
+  assert.ok(wsjPlainImages[0].caption.includes('WSJ_PLAIN_CAPTION'));
+  assert.ok(hasText(wsjPlain, 'WSJ_PLAIN_P1'));
+  assert.ok(hasText(wsjPlain, 'WSJ_PLAIN_P2'));
+  assert.ok(!hasText(wsjPlain, 'WSJ_PLAIN_RELATED_NOISE'));
+  assert.deepEqual(wsjPlain.extraction.warnings, []);
+  await closeTarget(wsjPlainPage.targetId);
+
+  step('A25 · 华尔街日报仅 JSON-LD：专属提取器兜底读取 articleBody，仍不使用统一引擎');
+  const wsjLdPage = await openPage(`https://www.wsj.com:${sitePort}/wsj-jsonld-only`, { label: 'wsj-jsonld-only-extract' });
+  await injectEngine(wsjLdPage);
+  const wsjLd = await extractOn(wsjLdPage);
+  info(summarize(wsjLd));
+  assert.equal(wsjLd.ok, true);
+  assert.equal(wsjLd.extraction.source, 'site-dom');
+  assert.equal(wsjLd.extraction.ruleId, 'wsj');
+  assert.equal(wsjLd.extraction.methodDetail, 'The Wall Street Journal · JSON-LD articleBody');
+  assert.equal(wsjLd.title, 'Ports test new inspection rules');
+  assert.equal(wsjLd.stats.paragraphs, 2);
+  assert.ok(hasText(wsjLd, 'WSJ_JSONLD_P1'));
+  assert.ok(hasText(wsjLd, 'WSJ_JSONLD_P2'));
+  assert.ok(!hasText(wsjLd, 'WSJ_JSONLD_DOM_SHORT'));
+  assert.deepEqual(wsjLd.extraction.warnings, []);
+  await closeTarget(wsjLdPage.targetId);
 
   /* ================================================================ */
   /* B. 真实弹窗与阅读视图                                             */
@@ -1231,7 +2672,7 @@ async function run() {
   assert.ok((await popup.eval("document.getElementById('pageTitle').textContent")).includes('Why the world is rereading the news'));
   assert.equal(await popup.eval("document.getElementById('btnReader').disabled"), false);
   assert.equal(await popup.eval("document.getElementById('notice').hidden"), true);
-  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('31 个站点规则'));
+  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('32 个站点规则'));
   const popupFont = await popup.eval('getComputedStyle(document.body).fontFamily');
   assert.ok(/Georgia/.test(popupFont) && /Microsoft YaHei/.test(popupFont), `弹窗字体应包含 Georgia 与微软雅黑：${popupFont}`);
   await setColorScheme(popup, 'light');
@@ -1686,7 +3127,7 @@ async function run() {
   assert.equal(await unsupported.eval("document.getElementById('countryMenu').hidden"), true);
   assert.deepEqual(
     await unsupported.eval("Array.from(document.querySelectorAll('#countryMenu .site-option')).map((el) => el.querySelector('.site-option-name').textContent + ':' + el.querySelector('.site-option-count').textContent)"),
-    ['美国:10 家', '英国:6 家', '加拿大:4 家', '澳大利亚:4 家', '中国:3 家', '中国香港:1 家', '日本:1 家', '法国:1 家', '卡塔尔:1 家']
+    ['美国:11 家', '英国:6 家', '加拿大:4 家', '澳大利亚:4 家', '中国:3 家', '中国香港:1 家', '日本:1 家', '法国:1 家', '卡塔尔:1 家']
   );
   await unsupported.eval("document.getElementById('countrySelect').click()");
   await waitForCondition(
@@ -1749,7 +3190,7 @@ async function run() {
   step('C1 · 设置页：初始状态、实时预览与截图');
   const options = await openPage(`chrome-extension://${extensionId}/options/options.html`, { label: 'options', width: 1280, height: 1000 });
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 31 && document.getElementById('builtinSummary').textContent.includes('31 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 32 && document.getElementById('builtinSummary').textContent.includes('32 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页初始化',
     { timeout: 8000 }
   );
@@ -1853,7 +3294,7 @@ async function run() {
   await options.send('Page.reload');
   await reloaded;
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 31 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 32 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页重新加载'
   );
   assert.equal(await options.eval("document.querySelector('input[name=theme]:checked').value"), 'sepia');

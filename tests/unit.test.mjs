@@ -91,6 +91,34 @@ test('getSiteRule 匹配内置规则，自定义规则优先', () => {
   assert.equal(scmp.id, 'scmp');
   assert.ok(scmp.selectors.includes('[data-qa="ArticleBody"]'));
 
+  const atlantic = Shared.getSiteRule('www.theatlantic.com');
+  assert.equal(atlantic.id, 'theatlantic');
+  assert.ok(atlantic.selectors.includes('[itemprop="articleBody"]'));
+  assert.ok(atlantic.selectors.includes('[class*="ArticleBody_root__"]'));
+  assert.equal(Shared.getSiteRule('theatlantic.com').name, '大西洋月刊');
+
+  const newYorker = Shared.getSiteRule('www.newyorker.com');
+  assert.equal(newYorker.id, 'thenewyorker');
+  assert.ok(newYorker.selectors.includes('.body__inner-container'));
+  assert.ok(Shared.getSiteRule('www.techcrunch.com').selectors.includes('.entry-content'));
+  assert.ok(Shared.getSiteRule('www.csmonitor.com').selectors.includes('[data-field="body"]'));
+  assert.ok(Shared.getSiteRule('www.theaustralian.com.au').selectors.includes('#story-primary'));
+  assert.equal(Shared.getSiteRule('www.foxnews.com').id, 'foxnews');
+  assert.equal(Shared.getSiteRule('foxnews.com').name, '福克斯新闻');
+  assert.ok(Shared.getSiteRule('www.foxnews.com').selectors.includes('.article-body'));
+  assert.equal(Shared.getSiteRule('www.aljazeera.com').selectors.includes('.wysiwyg--all-content'), true);
+  assert.equal(Shared.getSiteRule('www.theglobeandmail.com').id, 'globeandmail');
+  assert.ok(Shared.getSiteRule('www.theglobeandmail.com').selectors.includes('#content-gate'));
+  assert.ok(Shared.getSiteRule('www.ft.com').selectors.includes('article#article-body'));
+  assert.ok(Shared.getSiteRule('www.washingtonpost.com').selectors.includes('[data-qa="article-body"]'));
+  assert.equal(Shared.getSiteRule('asia.nikkei.com').id, 'nikkei');
+  assert.equal(Shared.getSiteRule('www.bbc.com').id, 'bbc');
+  assert.equal(Shared.getSiteRule('www.nytimes.com').id, 'nytimes');
+  assert.equal(Shared.getSiteRule('www.bloomberg.com').id, 'bloomberg');
+  assert.equal(Shared.getSiteRule('www.thestar.com').id, 'thestar');
+  assert.equal(Shared.getSiteRule('www.smh.com.au').id, 'smh');
+  assert.equal(Shared.getSiteRule('www.theage.com.au').id, 'theage');
+
   assert.equal(Shared.getSiteRule('example.com'), null);
   const custom = Shared.getSiteRule('www.scmp.com', 'scmp.com | .my-body');
   assert.equal(custom.custom, true);
@@ -102,10 +130,11 @@ test('getSiteRule 匹配内置规则，自定义规则优先', () => {
 });
 
 test('内置站点规则数量、字段完整且包含经济学人与南华早报', () => {
-  assert.equal(Shared.SITE_RULES.length, 31);
+  assert.equal(Shared.SITE_RULES.length, 32);
   const ids = Shared.SITE_RULES.map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.includes('economist'));
+  assert.ok(ids.includes('foxnews'));
   assert.ok(ids.includes('scmp'));
   assert.ok(ids.includes('afp'));
   assert.ok(ids.includes('cgtn'));
@@ -153,7 +182,8 @@ test('内置站点规则数量、字段完整且包含经济学人与南华早�
 test('内置站点规则按国家分组，中国与中国香港分开并覆盖全部站点', () => {
   const countries = Shared.listSiteCountries();
   assert.deepEqual(countries.map((c) => c.id), ['us', 'uk', 'ca', 'au', 'cn', 'hk', 'jp', 'fr', 'qa']);
-  assert.deepEqual(countries.map((c) => c.rules.length), [10, 6, 4, 4, 3, 1, 1, 1, 1]);
+  assert.deepEqual(countries.map((c) => c.rules.length), [11, 6, 4, 4, 3, 1, 1, 1, 1]);
+  assert.ok(countries.find((c) => c.id === 'us').rules.some((r) => r.id === 'foxnews'));
   assert.equal(countries.reduce((sum, c) => sum + c.rules.length, 0), Shared.SITE_RULES.length);
   for (const country of countries) {
     assert.ok(country.name && country.englishName, country.id);
@@ -771,6 +801,19 @@ test('每个内置站点都有对应的本地小图标', () => {
   }
 });
 
+test('全部内置站点都配置了专属提取器（不再使用统一提取引擎）', () => {
+  const src = read('content/extract.js');
+  function registryKeys(name) {
+    const m = src.match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n  \\};`));
+    assert.ok(m, `缺少 ${name}`);
+    return [...m[1].matchAll(/^\s{4}([a-z0-9]+):/gm)].map((x) => x[1]);
+  }
+  const ids = new Set([...registryKeys('STRUCTURED_EXTRACTORS'), ...registryKeys('DOM_COMBINERS')]);
+  for (const rule of Shared.SITE_RULES) {
+    assert.ok(ids.has(rule.id), `${rule.id} 缺少专属提取器，不能回退到统一提取引擎`);
+  }
+});
+
 test('页面不包含内联脚本与内联事件处理器', () => {
   for (const page of ['popup/popup.html', 'reader/reader.html', 'options/options.html', 'library/library.html']) {
     const html = read(page);
@@ -830,7 +873,7 @@ test('阅读视图与设置页只使用安全的 DOM 写入方式', () => {
 });
 
 test('CSS/JS 中不包含不可见的零宽字符', () => {
-  const files = walk('.').filter((f) => /\.(js|css|html|json|md)$/.test(f));
+  const files = walk('.').filter((f) => /\.(js|css|html|json|md)$/.test(f) && !f.startsWith('tests/.artifacts/'));
   for (const file of files) {
     const src = read(file);
     for (const ch of ['​', '‌', '‍', '⁠', '﻿', '­']) {
