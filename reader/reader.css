@@ -816,6 +816,35 @@ a {
   color: var(--text);
 }
 
+.tool:disabled,
+.ghost-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.tool:disabled:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-soft);
+}
+
+.ghost-btn:disabled:hover {
+  background: transparent;
+  border-color: var(--rule);
+  color: var(--text-soft);
+}
+
+.tool.is-loading svg,
+.ghost-btn.is-loading svg {
+  animation: yueye-pdf-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes yueye-pdf-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 /* ---------------- 空状态 ---------------- */
 
 .empty {

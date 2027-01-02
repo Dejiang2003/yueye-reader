@@ -53,7 +53,9 @@ async function startServer() {
     '/economist-full': ['text/html; charset=utf-8', Fixtures.ECONOMIST_FULL_STATE_HTML],
     '/scmp-state': ['text/html; charset=utf-8', Fixtures.SCMP_STATE_HTML],
     '/scmp-dom-only': ['text/html; charset=utf-8', Fixtures.SCMP_DOM_ONLY_HTML],
-    '/cgtn': ['text/html; charset=utf-8', Fixtures.CGTN_HTML]
+    '/cgtn': ['text/html; charset=utf-8', Fixtures.CGTN_HTML],
+    '/chinadaily': ['text/html; charset=utf-8', Fixtures.CHINADAILY_HTML],
+    '/globaltimes': ['text/html; charset=utf-8', Fixtures.GLOBALTIMES_HTML]
   };
   const server = https.createServer(
     {
@@ -63,7 +65,7 @@ async function startServer() {
     (req, res) => {
       const pathname = new URL(req.url, 'https://localhost').pathname;
       if (pathname === '/img/photo.png' || pathname === '/img/hero.png' || pathname.endsWith('/hero.png')) {
-        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+        res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
         res.end(PHOTO_PNG);
         return;
       }
@@ -354,7 +356,7 @@ async function launchBrowser(debugPort, dir) {
     '--hide-scrollbars',
     '--no-proxy-server',
     '--ignore-certificate-errors',
-    '--host-resolver-rules=MAP www.economist.com 127.0.0.1, MAP www.scmp.com 127.0.0.1, MAP www.cgtn.com 127.0.0.1',
+    '--host-resolver-rules=MAP www.economist.com 127.0.0.1, MAP www.scmp.com 127.0.0.1, MAP www.cgtn.com 127.0.0.1, MAP www.chinadaily.com.cn 127.0.0.1, MAP www.globaltimes.cn 127.0.0.1',
     `--disable-extensions-except=${extensionDir}`,
     `--load-extension=${extensionDir}`,
     `--user-data-dir=${dir}`,
@@ -1174,6 +1176,45 @@ async function run() {
   assert.deepEqual(cgtnArticle.extraction.warnings, []);
   await closeTarget(cgtnPage.targetId);
 
+  step('A11 · China Daily 风格：正文在 .Artical_Content#Content 中');
+  const chinaDailyPage = await openPage(`https://www.chinadaily.com.cn:${port}/chinadaily`, { label: 'chinadaily-extract' });
+  await injectEngine(chinaDailyPage);
+  const chinaDailyArticle = await extractOn(chinaDailyPage);
+  info(summarize(chinaDailyArticle));
+  assert.equal(chinaDailyArticle.ok, true);
+  assert.equal(chinaDailyArticle.extraction.source, 'site-dom');
+  assert.equal(chinaDailyArticle.extraction.ruleId, 'chinadaily');
+  assert.equal(chinaDailyArticle.extraction.methodLabel, '站点专属规则');
+  assert.equal(chinaDailyArticle.title, 'Cultural tourism gains momentum across China');
+  assert.equal(chinaDailyArticle.siteName, 'China Daily');
+  assert.equal(chinaDailyArticle.byline, 'GENG FEIFEI');
+  assert.ok(hasText(chinaDailyArticle, 'CHINADAILY_P1'));
+  assert.ok(hasText(chinaDailyArticle, 'CHINADAILY_P3'));
+  assert.ok(!hasText(chinaDailyArticle, 'RELATED_NOISE'), '不应包含相关推荐');
+  assert.ok(!hasText(chinaDailyArticle, 'All rights reserved'), '不应包含页脚版权');
+  assert.ok(chinaDailyArticle.stats.paragraphs >= 3);
+  await closeTarget(chinaDailyPage.targetId);
+
+  step('A12 · Global Times 风格：.article_content 中用 <br><br> 分段');
+  const globalTimesPage = await openPage(`https://www.globaltimes.cn:${port}/globaltimes`, { label: 'globaltimes-extract' });
+  await injectEngine(globalTimesPage);
+  const globalTimesArticle = await extractOn(globalTimesPage);
+  info(summarize(globalTimesArticle));
+  assert.equal(globalTimesArticle.ok, true);
+  assert.equal(globalTimesArticle.extraction.source, 'site-dom');
+  assert.equal(globalTimesArticle.extraction.ruleId, 'globaltimes');
+  assert.equal(globalTimesArticle.extraction.methodLabel, '站点专属规则');
+  assert.equal(globalTimesArticle.title, 'Expert warns of wider regional fallout');
+  assert.equal(globalTimesArticle.siteName, 'Global Times');
+  assert.equal(globalTimesArticle.byline, 'Xia Wenxin');
+  const globalTimesParagraphs = globalTimesArticle.blocks.filter((b) => b.type === 'paragraph').map((b) => b.text);
+  for (const marker of ['GLOBALTIMES_P1', 'GLOBALTIMES_P2', 'GLOBALTIMES_P3']) {
+    const matched = globalTimesParagraphs.filter((text) => text.includes(marker));
+    assert.equal(matched.length, 1, `${marker} 应单独成段`);
+  }
+  assert.ok(!hasText(globalTimesArticle, 'RELATED_NOISE'), '不应包含相关推荐');
+  await closeTarget(globalTimesPage.targetId);
+
   /* ================================================================ */
   /* B. 真实弹窗与阅读视图                                             */
   /* ================================================================ */
@@ -1190,7 +1231,7 @@ async function run() {
   assert.ok((await popup.eval("document.getElementById('pageTitle').textContent")).includes('Why the world is rereading the news'));
   assert.equal(await popup.eval("document.getElementById('btnReader').disabled"), false);
   assert.equal(await popup.eval("document.getElementById('notice').hidden"), true);
-  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('29 个站点规则'));
+  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('31 个站点规则'));
   const popupFont = await popup.eval('getComputedStyle(document.body).fontFamily');
   assert.ok(/Georgia/.test(popupFont) && /Microsoft YaHei/.test(popupFont), `弹窗字体应包含 Georgia 与微软雅黑：${popupFont}`);
   await setColorScheme(popup, 'light');
@@ -1462,6 +1503,38 @@ async function run() {
   assert.equal(downloaded, 'Why-the-world-is-rereading-the-news.md');
   assert.ok(downloadedText.startsWith('# Why the world is rereading the news'));
 
+  info('导出 PDF');
+  await clickIn(reader, '#btnPdf');
+  const pdfName = await waitForCondition(async () => {
+    const files = await readdir(DOWNLOADS);
+    const hit = files.find((name) => name.endsWith('.pdf') && !name.endsWith('.crdownload'));
+    return hit || null;
+  }, 'PDF 文件下载完成', { timeout: 30000, interval: 200 });
+  await sleep(300);
+  const pdfBytes = await readFile(path.join(DOWNLOADS, pdfName));
+  const pdfText = pdfBytes.toString('latin1');
+  info(`已下载：${pdfName}（${pdfBytes.length} 字节）`);
+  assert.equal(pdfName, 'Why-the-world-is-rereading-the-news.pdf');
+  assert.ok(pdfBytes.length > 20000, `PDF 文件过小：${pdfBytes.length}`);
+  assert.ok(pdfText.startsWith('%PDF-1.4\n'));
+  assert.ok(pdfText.trimEnd().endsWith('%%EOF'));
+  const pdfPageCount = Number((pdfText.match(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/) || [])[1] || 0);
+  assert.ok(pdfPageCount >= 1, 'PDF 应至少包含 1 页');
+  assert.equal((pdfText.match(/\/Type \/Page /g) || []).length, pdfPageCount, '页面对象数应与 Count 一致');
+  assert.equal((pdfText.match(/\/Subtype \/Image/g) || []).length, pdfPageCount, '每页应嵌入一张整页图像');
+  assert.equal((pdfText.match(/\/Filter \/DCTDecode/g) || []).length, pdfPageCount);
+  assert.ok(pdfText.includes('/Width 1588 /Height 2246'), '页面图像应为 2 倍分辨率 A4 画布');
+  assert.ok(pdfText.includes('/Title <FEFF'), 'PDF 应写入文章标题元数据');
+  let jpegCount = 0;
+  for (let i = 0; i < pdfBytes.length - 1; i += 1) {
+    if (pdfBytes[i] === 0xFF && pdfBytes[i + 1] === 0xD8) jpegCount += 1;
+  }
+  assert.ok(jpegCount >= pdfPageCount, '应包含每页的 JPEG 数据');
+  const pdfToast = await reader.eval("document.getElementById('toast').textContent");
+  assert.ok(pdfToast.includes('已导出 PDF'), `导出完成提示异常：${pdfToast}`);
+  assert.ok(!pdfToast.includes('跳过'), `测试图片支持 CORS，不应跳过图片：${pdfToast}`);
+  assert.equal(await reader.eval("document.getElementById('btnPdf').disabled"), false);
+
   info('滚动进度与回到顶部');
   await reader.eval("window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); true");
   await sleep(350);
@@ -1607,6 +1680,64 @@ async function run() {
   assert.equal(await unsupported.eval("document.getElementById('btnCopy').disabled"), true);
   assert.equal(await unsupported.eval("document.getElementById('ruleBadge').textContent"), '不可用');
   assert.equal(await unsupported.eval("document.getElementById('notice').hidden"), false);
+
+  // 内置站点：先选国家，再选新闻平台
+  assert.equal(await unsupported.eval("document.getElementById('siteSelect').disabled"), true);
+  assert.equal(await unsupported.eval("document.getElementById('countryMenu').hidden"), true);
+  assert.deepEqual(
+    await unsupported.eval("Array.from(document.querySelectorAll('#countryMenu .site-option')).map((el) => el.querySelector('.site-option-name').textContent + ':' + el.querySelector('.site-option-count').textContent)"),
+    ['美国:10 家', '英国:6 家', '加拿大:4 家', '澳大利亚:4 家', '中国:3 家', '中国香港:1 家', '日本:1 家', '法国:1 家', '卡塔尔:1 家']
+  );
+  await unsupported.eval("document.getElementById('countrySelect').click()");
+  await waitForCondition(
+    () => unsupported.eval("!document.getElementById('countryMenu').hidden && document.getElementById('countrySelect').getAttribute('aria-expanded') === 'true' && document.getElementById('siteMenu').hidden"),
+    '第一步展开国家菜单'
+  );
+  await unsupported.eval("document.querySelector('#countryMenu .site-option[data-id=\"ca\"]').click()");
+  await waitForCondition(
+    () => unsupported.eval("!document.getElementById('siteMenu').hidden && document.getElementById('countryMenu').hidden && document.getElementById('siteSelect').getAttribute('aria-expanded') === 'true'"),
+    '选择国家后展开对应新闻平台菜单'
+  );
+  assert.equal(await unsupported.eval("document.getElementById('countrySelectValue').textContent"), '加拿大');
+  assert.equal(await unsupported.eval("document.getElementById('siteSelect').disabled"), false);
+  assert.deepEqual(
+    await unsupported.eval("Array.from(document.querySelectorAll('#siteMenu .site-option')).map((el) => el.dataset.id)"),
+    ['cbc', 'globeandmail', 'nationalpost', 'thestar']
+  );
+  await unsupported.eval("document.getElementById('countrySelect').click()");
+  await waitForCondition(
+    () => unsupported.eval("!document.getElementById('countryMenu').hidden && document.getElementById('siteMenu').hidden"),
+    '重新展开国家菜单'
+  );
+  assert.equal(await unsupported.eval("document.querySelector('#countryMenu .site-option[data-id=\"ca\"]').getAttribute('aria-selected')"), 'true');
+  await unsupported.eval("document.querySelector('#countryMenu .site-option[data-id=\"cn\"]').click()");
+  await waitForCondition(
+    () => unsupported.eval("!document.getElementById('siteMenu').hidden && document.getElementById('countrySelectValue').textContent === '中国'"),
+    '切换国家后更新新闻平台菜单'
+  );
+  assert.deepEqual(
+    await unsupported.eval("Array.from(document.querySelectorAll('#siteMenu .site-option')).map((el) => el.dataset.id)"),
+    ['cgtn', 'chinadaily', 'globaltimes']
+  );
+  await unsupported.eval("document.getElementById('countrySelect').click()");
+  await waitForCondition(
+    () => unsupported.eval("!document.getElementById('countryMenu').hidden && document.getElementById('siteMenu').hidden"),
+    '再次展开国家菜单'
+  );
+  await unsupported.eval("document.querySelector('#countryMenu .site-option[data-id=\"hk\"]').click()");
+  await waitForCondition(
+    () => unsupported.eval("!document.getElementById('siteMenu').hidden && document.getElementById('countrySelectValue').textContent === '中国香港'"),
+    '中国香港单独分组并展示其新闻平台'
+  );
+  assert.deepEqual(
+    await unsupported.eval("Array.from(document.querySelectorAll('#siteMenu .site-option')).map((el) => el.dataset.id)"),
+    ['scmp']
+  );
+  await unsupported.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await waitForCondition(
+    () => unsupported.eval("document.getElementById('siteMenu').hidden && document.getElementById('countryMenu').hidden && document.getElementById('siteSelect').getAttribute('aria-expanded') === 'false'"),
+    'Esc 收起平台菜单'
+  );
   await setColorScheme(unsupported, 'light');
   await tryCaptureScreenshot(unsupported, 'popup-unsupported.png');
   await closeTarget(unsupported.targetId);
@@ -1618,7 +1749,7 @@ async function run() {
   step('C1 · 设置页：初始状态、实时预览与截图');
   const options = await openPage(`chrome-extension://${extensionId}/options/options.html`, { label: 'options', width: 1280, height: 1000 });
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 29 && document.getElementById('builtinSummary').textContent.includes('29 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 31 && document.getElementById('builtinSummary').textContent.includes('31 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页初始化',
     { timeout: 8000 }
   );
@@ -1722,7 +1853,7 @@ async function run() {
   await options.send('Page.reload');
   await reloaded;
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 29 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 31 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页重新加载'
   );
   assert.equal(await options.eval("document.querySelector('input[name=theme]:checked').value"), 'sepia');

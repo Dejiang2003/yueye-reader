@@ -63,6 +63,15 @@
           </svg>
           <span class="tool-label">下载</span>
         </button>
+        <button class="tool" id="btnPdf" type="button" title="导出为 PDF 文件 (P)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6.5 3.5h7L18 8v12.5H6.5z"></path>
+            <path d="M13.5 3.5V8H18"></path>
+            <path d="M9 12.5h6"></path>
+            <path d="M9 16h4.5"></path>
+          </svg>
+          <span class="tool-label">PDF</span>
+        </button>
         <button class="tool" id="btnPrint" type="button" title="打印或另存为 PDF">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 9V4.5h10V9"></path>
@@ -155,6 +164,15 @@
             </svg>
             下载 .md
           </button>
+          <button class="ghost-btn" id="btnPdfFoot" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6.5 3.5h7L18 8v12.5H6.5z"></path>
+              <path d="M13.5 3.5V8H18"></path>
+              <path d="M9 12.5h6"></path>
+              <path d="M9 16h4.5"></path>
+            </svg>
+            导出 PDF
+          </button>
           <a class="ghost-btn" id="btnOriginalFoot" href="#" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M14 5h5v5"></path>
@@ -192,6 +210,7 @@
   <script src="../lib/sites.js"></script>
   <script src="../lib/format.js"></script>
   <script src="../lib/kb.js"></script>
+  <script src="../lib/pdf.js"></script>
   <script src="reader.js"></script>
 </body>
 </html>

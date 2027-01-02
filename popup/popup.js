@@ -30,9 +30,11 @@
   const els = {};
 
   const sitePicker = {
-    open: false,
+    menu: null,
     activeIndex: -1,
-    items: []
+    countries: [],
+    countryId: '',
+    siteItems: []
   };
 
   function $(id) {
@@ -47,7 +49,8 @@
       'btnReader', 'btnUnlock', 'btnCopy', 'copyLabel', 'notice', 'footerText',
       'mainView', 'btnKB', 'kbEntrySub', 'kbCount', 'kbView', 'kbBack', 'kbViewSub',
       'kbManage', 'kbSearch', 'kbList', 'kbEmpty', 'kbEmptyTitle', 'kbEmptyText', 'kbFootNote', 'kbManageFoot',
-      'sitePicker', 'siteSelect', 'siteMenu'
+      'sitePicker', 'countrySelect', 'countrySelectValue', 'countryMenu',
+      'siteSelect', 'siteSelectValue', 'siteMenu'
     ].forEach(function (id) { els[id] = $(id); });
 
     els.openOptions.addEventListener('click', function () {
@@ -59,12 +62,16 @@
     els.btnCopy.addEventListener('click', handleCopy);
     els.btnKB.addEventListener('click', openKbView);
     buildSiteMenu();
-    els.siteSelect.addEventListener('click', function () {
-      toggleSiteMenu();
+    els.countrySelect.addEventListener('click', function () {
+      toggleSiteMenu('country');
     });
+    els.siteSelect.addEventListener('click', function () {
+      toggleSiteMenu('site');
+    });
+    els.countrySelect.addEventListener('keydown', handleSiteTriggerKeydown);
     els.siteSelect.addEventListener('keydown', handleSiteTriggerKeydown);
     document.addEventListener('click', function (event) {
-      if (!sitePicker.open) return;
+      if (!sitePicker.menu) return;
       if (els.sitePicker.contains(event.target)) return;
       closeSiteMenu();
     });
@@ -77,10 +84,11 @@
     });
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
-        if (sitePicker.open) {
+        if (sitePicker.menu) {
           event.preventDefault();
+          const trigger = sitePickerTrigger(sitePicker.menu);
           closeSiteMenu();
-          els.siteSelect.focus();
+          trigger.focus();
         } else if (state.kbOpen) {
           event.preventDefault();
           closeKbView();
@@ -121,7 +129,7 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* 内置站点主页                                                      */
+  /* 内置站点主页（先选国家，再选新闻平台）                            */
   /* ---------------------------------------------------------------- */
 
   function createSiteLogo(rule) {
@@ -142,13 +150,80 @@
     return logo;
   }
 
+  function sitePickerItems() {
+    if (sitePicker.menu === 'country') return sitePicker.countries;
+    if (sitePicker.menu === 'site') return sitePicker.siteItems;
+    return [];
+  }
+
+  function sitePickerTrigger(menu) {
+    return menu === 'country' ? els.countrySelect : els.siteSelect;
+  }
+
+  function sitePickerMenu(menu) {
+    return menu === 'country' ? els.countryMenu : els.siteMenu;
+  }
+
   function buildSiteMenu() {
+    els.countryMenu.replaceChildren();
     els.siteMenu.replaceChildren();
-    sitePicker.items = [];
+    sitePicker.countries = [];
+    sitePicker.siteItems = [];
+    sitePicker.menu = null;
     sitePicker.activeIndex = -1;
-    Shared.SITE_RULES.forEach(function (rule) {
-      if (!rule.homepage) return;
-      const index = sitePicker.items.length;
+    sitePicker.countryId = '';
+
+    Shared.listSiteCountries().forEach(function (country, index) {
+      const option = document.createElement('li');
+      option.className = 'site-option country-option';
+      option.id = 'countryOption-' + country.id;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.dataset.id = country.id;
+
+      const text = document.createElement('span');
+      text.className = 'site-option-text';
+      const name = document.createElement('span');
+      name.className = 'site-option-name';
+      name.textContent = country.name;
+      text.appendChild(name);
+      const en = document.createElement('span');
+      en.className = 'site-option-en';
+      en.textContent = country.englishName;
+      text.appendChild(en);
+
+      const count = document.createElement('span');
+      count.className = 'site-option-count';
+      count.textContent = country.rules.length + ' 家';
+
+      option.appendChild(text);
+      option.appendChild(count);
+      option.addEventListener('click', function () { selectCountry(country.id); });
+      option.addEventListener('mouseenter', function () {
+        if (sitePicker.menu === 'country') setActiveSite(index, false);
+      });
+      els.countryMenu.appendChild(option);
+      sitePicker.countries.push({
+        id: country.id,
+        name: country.name,
+        englishName: country.englishName,
+        rules: country.rules,
+        el: option
+      });
+    });
+    els.countrySelect.setAttribute('aria-expanded', 'false');
+    els.siteSelect.setAttribute('aria-expanded', 'false');
+    els.countrySelect.removeAttribute('aria-activedescendant');
+    els.siteSelect.removeAttribute('aria-activedescendant');
+  }
+
+  function renderSiteOptions(countryId) {
+    els.siteMenu.replaceChildren();
+    sitePicker.siteItems = [];
+    const country = sitePicker.countries.find(function (item) { return item.id === countryId; });
+    if (!country) return;
+    country.rules.forEach(function (rule) {
+      const index = sitePicker.siteItems.length;
       const option = document.createElement('li');
       option.className = 'site-option';
       option.id = 'siteOption-' + rule.id;
@@ -173,31 +248,32 @@
       option.appendChild(text);
       option.addEventListener('click', function () { selectSite(rule.id); });
       option.addEventListener('mouseenter', function () {
-        if (sitePicker.open) setActiveSite(index, false);
+        if (sitePicker.menu === 'site') setActiveSite(index, false);
       });
       els.siteMenu.appendChild(option);
-      sitePicker.items.push({ rule: rule, el: option });
+      sitePicker.siteItems.push({ rule: rule, el: option });
     });
-    els.siteSelect.setAttribute('aria-expanded', 'false');
-    els.siteSelect.removeAttribute('aria-activedescendant');
   }
 
   const POPUP_MAX_HEIGHT = 600;
 
-  function positionSiteMenu() {
+  function positionSiteMenu(menu) {
+    const list = sitePickerMenu(menu);
+    const trigger = sitePickerTrigger(menu);
     els.popup.classList.add('is-site-open');
-    const rect = els.siteSelect.getBoundingClientRect();
+    const rect = trigger.getBoundingClientRect();
     const viewportBottom = Math.max(window.innerHeight, POPUP_MAX_HEIGHT);
     const available = viewportBottom - rect.bottom - 10;
-    els.siteMenu.style.maxHeight = Math.max(104, Math.min(252, available)) + 'px';
+    list.style.maxHeight = Math.max(104, Math.min(252, available)) + 'px';
   }
 
   function setActiveSite(index, scrollIntoView) {
-    const items = sitePicker.items;
+    const items = sitePickerItems();
+    const trigger = sitePicker.menu ? sitePickerTrigger(sitePicker.menu) : null;
     if (index < 0 || index >= items.length) {
       sitePicker.activeIndex = -1;
       items.forEach(function (item) { item.el.classList.remove('is-active'); });
-      els.siteSelect.removeAttribute('aria-activedescendant');
+      if (trigger) trigger.removeAttribute('aria-activedescendant');
       return;
     }
     const shouldScroll = scrollIntoView !== false;
@@ -206,18 +282,19 @@
     });
     sitePicker.activeIndex = index;
     const option = items[index].el;
-    els.siteSelect.setAttribute('aria-activedescendant', option.id);
+    if (trigger) trigger.setAttribute('aria-activedescendant', option.id);
     if (!shouldScroll) return;
+    const list = sitePickerMenu(sitePicker.menu);
     const top = option.offsetTop;
     const bottom = top + option.offsetHeight;
-    const viewTop = els.siteMenu.scrollTop;
-    const viewBottom = viewTop + els.siteMenu.clientHeight;
-    if (top < viewTop) els.siteMenu.scrollTop = Math.max(0, top - 4);
-    else if (bottom > viewBottom) els.siteMenu.scrollTop = bottom - els.siteMenu.clientHeight + 4;
+    const viewTop = list.scrollTop;
+    const viewBottom = viewTop + list.clientHeight;
+    if (top < viewTop) list.scrollTop = Math.max(0, top - 4);
+    else if (bottom > viewBottom) list.scrollTop = bottom - list.clientHeight + 4;
   }
 
   function moveActiveSite(delta) {
-    const len = sitePicker.items.length;
+    const len = sitePickerItems().length;
     if (!len) return;
     let index = sitePicker.activeIndex;
     if (index < 0) index = delta > 0 ? 0 : len - 1;
@@ -225,54 +302,99 @@
     setActiveSite(index);
   }
 
-  function openSiteMenu() {
-    if (sitePicker.open) return;
-    sitePicker.open = true;
-    els.siteSelect.setAttribute('aria-expanded', 'true');
-    els.siteMenu.hidden = false;
-    els.siteMenu.scrollTop = 0;
-    positionSiteMenu();
-    setActiveSite(0);
+  function initialSiteIndex(menu) {
+    if (menu === 'country' && sitePicker.countryId) {
+      const index = sitePicker.countries.findIndex(function (item) { return item.id === sitePicker.countryId; });
+      if (index >= 0) return index;
+    }
+    return 0;
+  }
+
+  function hideSiteMenu(menu) {
+    const trigger = sitePickerTrigger(menu);
+    const list = sitePickerMenu(menu);
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-activedescendant');
+    list.hidden = true;
+    list.style.maxHeight = '';
+  }
+
+  function openSiteMenu(menu) {
+    if (menu === 'site' && !sitePicker.countryId) return;
+    if (sitePicker.menu === menu) return;
+    if (sitePicker.menu) {
+      sitePickerItems().forEach(function (item) { item.el.classList.remove('is-active'); });
+      hideSiteMenu(sitePicker.menu);
+    }
+    sitePicker.menu = menu;
+    const trigger = sitePickerTrigger(menu);
+    const list = sitePickerMenu(menu);
+    trigger.setAttribute('aria-expanded', 'true');
+    list.hidden = false;
+    list.scrollTop = 0;
+    positionSiteMenu(menu);
+    setActiveSite(initialSiteIndex(menu));
   }
 
   function closeSiteMenu() {
-    if (!sitePicker.open) return;
-    sitePicker.open = false;
-    els.siteMenu.hidden = true;
-    els.siteMenu.style.maxHeight = '';
+    if (!sitePicker.menu) return;
+    sitePickerItems().forEach(function (item) { item.el.classList.remove('is-active'); });
+    hideSiteMenu(sitePicker.menu);
+    sitePicker.menu = null;
+    sitePicker.activeIndex = -1;
     els.popup.classList.remove('is-site-open');
-    els.siteSelect.setAttribute('aria-expanded', 'false');
-    setActiveSite(-1);
   }
 
-  function toggleSiteMenu(force) {
-    const next = typeof force === 'boolean' ? force : !sitePicker.open;
-    if (next) openSiteMenu();
-    else closeSiteMenu();
+  function toggleSiteMenu(menu, force) {
+    const same = sitePicker.menu === menu;
+    const next = typeof force === 'boolean' ? force : !same;
+    if (next) openSiteMenu(menu);
+    else if (same) closeSiteMenu();
   }
 
   function handleSiteTriggerKeydown(event) {
+    const trigger = event.currentTarget;
+    const menu = trigger === els.countrySelect ? 'country' : 'site';
     const key = event.key;
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       event.preventDefault();
-      if (!sitePicker.open) {
-        openSiteMenu();
+      if (sitePicker.menu !== menu) {
+        openSiteMenu(menu);
         if (key === 'ArrowUp') moveActiveSite(-1);
       } else {
         moveActiveSite(key === 'ArrowDown' ? 1 : -1);
       }
     } else if (key === 'Home' || key === 'End') {
-      if (!sitePicker.open) return;
+      if (sitePicker.menu !== menu) return;
       event.preventDefault();
-      setActiveSite(key === 'Home' ? 0 : sitePicker.items.length - 1);
+      setActiveSite(key === 'Home' ? 0 : sitePickerItems().length - 1);
     } else if (key === 'Enter' || key === ' ') {
-      if (!sitePicker.open) return;
+      if (sitePicker.menu !== menu) return;
       event.preventDefault();
-      const item = sitePicker.items[sitePicker.activeIndex];
-      if (item) selectSite(item.rule.id);
+      const item = sitePickerItems()[sitePicker.activeIndex];
+      if (!item) return;
+      if (menu === 'country') selectCountry(item.id);
+      else selectSite(item.rule.id);
     } else if (key === 'Tab') {
       closeSiteMenu();
     }
+  }
+
+  function selectCountry(id) {
+    const country = sitePicker.countries.find(function (item) { return item.id === id; });
+    if (!country) return;
+    sitePicker.countryId = id;
+    els.countrySelectValue.textContent = country.name;
+    els.countrySelectValue.classList.remove('is-placeholder');
+    sitePicker.countries.forEach(function (item) {
+      item.el.setAttribute('aria-selected', item.id === id ? 'true' : 'false');
+    });
+    renderSiteOptions(id);
+    els.siteSelect.disabled = false;
+    els.siteSelectValue.textContent = '选择新闻平台';
+    els.siteSelectValue.classList.add('is-placeholder');
+    openSiteMenu('site');
+    try { els.siteSelect.focus(); } catch (err) { /* 忽略 */ }
   }
 
   async function selectSite(id) {

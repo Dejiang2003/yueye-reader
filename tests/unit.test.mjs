@@ -10,6 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const Shared = require('../lib/sites.js');
 const Format = require('../lib/format.js');
 const KB = require('../lib/kb.js');
+const PDF = require('../lib/pdf.js');
 
 /* ------------------------------------------------------------------ */
 /* lib/sites.js                                                        */
@@ -101,13 +102,15 @@ test('getSiteRule 匹配内置规则，自定义规则优先', () => {
 });
 
 test('内置站点规则数量、字段完整且包含经济学人与南华早报', () => {
-  assert.equal(Shared.SITE_RULES.length, 29);
+  assert.equal(Shared.SITE_RULES.length, 31);
   const ids = Shared.SITE_RULES.map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.includes('economist'));
   assert.ok(ids.includes('scmp'));
   assert.ok(ids.includes('afp'));
   assert.ok(ids.includes('cgtn'));
+  assert.ok(ids.includes('chinadaily'));
+  assert.ok(ids.includes('globaltimes'));
   assert.ok(ids.includes('aljazeera'));
   assert.ok(ids.includes('csmonitor'));
   assert.ok(ids.includes('cbc'));
@@ -120,6 +123,8 @@ test('内置站点规则数量、字段完整且包含经济学人与南华早�
   assert.ok(!ids.includes('skynewsau'));
   assert.equal(Shared.getSiteRule('www.afp.com').id, 'afp');
   assert.equal(Shared.getSiteRule('news.cgtn.com').id, 'cgtn');
+  assert.equal(Shared.getSiteRule('www.chinadaily.com.cn').id, 'chinadaily');
+  assert.equal(Shared.getSiteRule('www.globaltimes.cn').id, 'globaltimes');
   assert.equal(Shared.getSiteRule('www.aljazeera.com').id, 'aljazeera');
   assert.equal(Shared.getSiteRule('www.csmonitor.com').id, 'csmonitor');
   assert.equal(Shared.getSiteRule('csmonitor.com').name, '基督教科学箴言报');
@@ -132,6 +137,7 @@ test('内置站点规则数量、字段完整且包含经济学人与南华早�
   assert.equal(Shared.getSiteRule('www.skynews.com.au'), null);
   for (const rule of Shared.SITE_RULES) {
     assert.ok(rule.name && rule.englishName, rule.id);
+    assert.ok(Shared.SITE_COUNTRIES.some((c) => c.id === rule.country), `${rule.id} 应归属有效国家`);
     assert.ok(Array.isArray(rule.hosts) && rule.hosts.length > 0, rule.id);
     assert.ok(Array.isArray(rule.selectors) && rule.selectors.length > 0, rule.id);
     assert.ok(typeof rule.homepage === 'string' && rule.homepage.startsWith('https://'), `${rule.id} 应包含 https 主页地址`);
@@ -142,6 +148,79 @@ test('内置站点规则数量、字段完整且包含经济学人与南华早�
     );
     for (const host of rule.hosts) assert.equal(Shared.isValidHost(host), true, `${rule.id}: ${host}`);
   }
+});
+
+test('内置站点规则按国家分组，中国与中国香港分开并覆盖全部站点', () => {
+  const countries = Shared.listSiteCountries();
+  assert.deepEqual(countries.map((c) => c.id), ['us', 'uk', 'ca', 'au', 'cn', 'hk', 'jp', 'fr', 'qa']);
+  assert.deepEqual(countries.map((c) => c.rules.length), [10, 6, 4, 4, 3, 1, 1, 1, 1]);
+  assert.equal(countries.reduce((sum, c) => sum + c.rules.length, 0), Shared.SITE_RULES.length);
+  for (const country of countries) {
+    assert.ok(country.name && country.englishName, country.id);
+    for (const rule of country.rules) assert.equal(rule.country, country.id, rule.id);
+  }
+  const cn = countries.find((c) => c.id === 'cn');
+  assert.equal(cn.name, '中国');
+  assert.deepEqual(cn.rules.map((r) => r.id).sort(), ['cgtn', 'chinadaily', 'globaltimes']);
+  assert.deepEqual(cn.rules.map((r) => r.englishName).sort(), ['CGTN', 'China Daily', 'Global Times']);
+  const hk = countries.find((c) => c.id === 'hk');
+  assert.equal(hk.name, '中国香港');
+  assert.deepEqual(hk.rules.map((r) => r.id), ['scmp']);
+  assert.ok(countries.find((c) => c.id === 'ca').rules.some((r) => r.id === 'cbc'));
+  assert.ok(countries.find((c) => c.id === 'au').rules.some((r) => r.id === 'abcnewsau'));
+  assert.ok(countries.find((c) => c.id === 'uk').rules.some((r) => r.id === 'skynewsuk'));
+});
+
+test('PDF.wrapText 中英文按宽度换行，超长单词按字符拆分', () => {
+  const measure = (s) => Array.from(s).reduce((sum, ch) => {
+    const c = ch.codePointAt(0);
+    return sum + (c >= 0x2E80 && c <= 0x9FFF ? 10 : 6);
+  }, 0);
+  assert.deepEqual(PDF.wrapText('hello world', 40, measure), ['hello', 'world']);
+  assert.deepEqual(PDF.wrapText('你好世界', 25, measure), ['你好', '世界']);
+  assert.deepEqual(PDF.wrapText('first\nsecond', 80, measure), ['first', 'second']);
+  assert.deepEqual(PDF.wrapText('   ', 40, measure), []);
+  const url = PDF.wrapText('https://example.com/very/long/path', 60, measure);
+  assert.ok(url.length > 1);
+  assert.equal(url.join(''), 'https://example.com/very/long/path');
+  assert.ok(url.every((line) => measure(line) <= 60));
+  assert.equal(PDF.truncateText('abcdefghij', 5, (s) => Array.from(s).length), 'abcd…');
+  assert.equal(PDF.truncateText('abc', 5, (s) => Array.from(s).length), 'abc');
+});
+
+test('PDF.buildPdfFromJpegs 生成结构完整的 PDF 1.4 文件', () => {
+  const jpeg1 = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x11, 0x22, 0xFF, 0xD9]);
+  const jpeg2 = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0x33, 0x44, 0xFF, 0xD9]);
+  const bytes = PDF.buildPdfFromJpegs([
+    { jpeg: jpeg1, width: 1588, height: 2246 },
+    { jpeg: jpeg2, width: 1588, height: 2246 }
+  ], { title: '为什么世界重读新闻' });
+  const buf = Buffer.from(bytes);
+  const text = buf.toString('latin1');
+  assert.ok(text.startsWith('%PDF-1.4\n'));
+  assert.ok(text.trimEnd().endsWith('%%EOF'));
+  assert.ok(text.includes('/Type /Catalog /Pages 2 0 R'));
+  assert.ok(text.includes('/Type /Pages /Kids [4 0 R 7 0 R] /Count 2'));
+  assert.ok(text.includes('/Width 1588 /Height 2246'));
+  assert.equal((text.match(/\/Filter \/DCTDecode/g) || []).length, 2);
+  assert.equal((text.match(/\/Type \/Page /g) || []).length, 2);
+  assert.ok(text.includes('/Title <' + PDF.utf16Hex('为什么世界重读新闻') + '>'));
+  assert.ok(buf.includes(Buffer.from(jpeg1)));
+  assert.ok(buf.includes(Buffer.from(jpeg2)));
+
+  const xrefOffset = Number((text.match(/startxref\n(\d+)\n%%EOF/) || [])[1]);
+  assert.ok(xrefOffset > 0);
+  assert.equal(text.slice(xrefOffset, xrefOffset + 4), 'xref');
+  const xrefLines = text.slice(xrefOffset).split('\n');
+  assert.equal(xrefLines[1], '0 10');
+  assert.equal(xrefLines[2], '0000000000 65535 f ');
+  for (let id = 1; id <= 9; id += 1) {
+    const line = xrefLines[2 + id];
+    assert.equal(line.length, 19, `xref 第 ${id} 项长度应为 19`);
+    const objOffset = Number(line.slice(0, 10));
+    assert.ok(text.startsWith(`${id} 0 obj\n`, objOffset), `对象 ${id} 的 xref 偏移不正确`);
+  }
+  assert.throws(() => PDF.buildPdfFromJpegs([], {}), /没有可写入 PDF 的页面/);
 });
 
 test('normalizeSettings 纠正非法值并限制字号范围', () => {
@@ -722,7 +801,7 @@ test('background.js 的 importScripts 目标存在，页面脚本均为经典脚
   const bg = read('background.js');
   const imports = [...bg.matchAll(/importScripts\(['"]([^'"]+)['"]\)/g)].map((m) => m[1]);
   assert.deepEqual(imports, ['lib/sites.js', 'lib/kb.js']);
-  for (const file of ['background.js', 'content/extract.js', 'content/unlock.js', 'popup/popup.js', 'reader/reader.js', 'options/options.js', 'library/library.js', 'lib/sites.js', 'lib/format.js', 'lib/kb.js']) {
+  for (const file of ['background.js', 'content/extract.js', 'content/unlock.js', 'popup/popup.js', 'reader/reader.js', 'options/options.js', 'library/library.js', 'lib/sites.js', 'lib/format.js', 'lib/kb.js', 'lib/pdf.js']) {
     const src = read(file);
     assert.ok(!/^\s*(?:import|export)\s/m.test(src), `${file} 不应使用 ES Module 语法`);
     assert.ok(!/\beval\s*\(/.test(src), `${file} 不应使用 eval`);
@@ -742,7 +821,7 @@ test('扩展不发起网络请求（提取与展示全部在本地完成）', ()
 });
 
 test('阅读视图与设置页只使用安全的 DOM 写入方式', () => {
-  for (const file of ['reader/reader.js', 'options/options.js', 'popup/popup.js', 'library/library.js']) {
+  for (const file of ['reader/reader.js', 'options/options.js', 'popup/popup.js', 'library/library.js', 'lib/pdf.js']) {
     const src = read(file);
     assert.ok(!/innerHTML\s*=/.test(src), `${file} 不应写入 innerHTML`);
     assert.ok(!/outerHTML\s*=/.test(src), `${file} 不应写入 outerHTML`);

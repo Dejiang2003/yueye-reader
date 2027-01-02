@@ -394,7 +394,11 @@
       if (child.nodeType !== 1) continue;
       const ctag = child.tagName;
       if (ctag === 'BR') {
-        buf += ' ';
+        // 连续 <br> 表示段落分隔（部分站点用 <br><br> 分段），单个 <br> 仍视为行内换行
+        let next = child.nextSibling;
+        while (next && next.nodeType === 3 && !(next.nodeValue || '').trim()) next = next.nextSibling;
+        if (next && next.nodeType === 1 && next.tagName === 'BR') flush();
+        else buf += ' ';
         continue;
       }
       if (SKIP_TAGS.has(ctag) || isSkippedElement(child)) continue;

@@ -95,7 +95,7 @@
     </button>
 
     <div class="site-jump" id="siteJump">
-      <label class="site-jump-label" for="siteSelect">
+      <label class="site-jump-label" for="countrySelect">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5"></circle>
           <path d="M3.5 12h17"></path>
@@ -104,13 +104,20 @@
         <span>内置站点</span>
       </label>
       <div class="site-picker" id="sitePicker">
-        <button class="site-picker-trigger" id="siteSelect" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteMenu" aria-label="选择内置站点规则并直接打开主页">
-          <span class="site-picker-value" id="siteSelectValue">选择内置站点，直接打开主页…</span>
+        <button class="site-picker-trigger site-country-trigger" id="countrySelect" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="countryMenu" aria-label="第一步：选择国家">
+          <span class="site-picker-value is-placeholder" id="countrySelectValue">选择国家</span>
           <svg class="site-picker-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6"></path>
           </svg>
         </button>
-        <ul class="site-menu" id="siteMenu" role="listbox" tabindex="-1" aria-label="内置站点列表" hidden></ul>
+        <button class="site-picker-trigger site-site-trigger" id="siteSelect" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="siteMenu" aria-label="第二步：选择新闻平台并直接打开主页" disabled>
+          <span class="site-picker-value is-placeholder" id="siteSelectValue">再选平台</span>
+          <svg class="site-picker-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+        <ul class="site-menu" id="countryMenu" role="listbox" tabindex="-1" aria-label="国家列表" hidden></ul>
+        <ul class="site-menu" id="siteMenu" role="listbox" tabindex="-1" aria-label="新闻平台列表" hidden></ul>
       </div>
     </div>
 

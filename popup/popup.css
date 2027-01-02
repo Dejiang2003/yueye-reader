@@ -565,6 +565,9 @@ button {
 
 .site-picker {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   flex: 1;
   min-width: 0;
 }
@@ -572,10 +575,10 @@ button {
 .site-picker-trigger {
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 100%;
+  gap: 4px;
+  min-width: 0;
   height: 30px;
-  padding: 0 7px 0 9px;
+  padding: 0 6px 0 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
@@ -586,11 +589,25 @@ button {
   text-align: left;
   outline: none;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
 }
 
-.site-picker-trigger:hover {
+.site-country-trigger {
+  flex: 0 0 86px;
+  width: 86px;
+}
+
+.site-site-trigger {
+  flex: 1 1 auto;
+}
+
+.site-picker-trigger:hover:not(:disabled) {
   border-color: var(--line-strong);
+}
+
+.site-picker-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
 }
 
 .site-picker-trigger[aria-expanded="true"] {
@@ -609,6 +626,10 @@ button {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.site-picker-value.is-placeholder {
+  color: var(--muted);
 }
 
 .site-picker-chevron {
@@ -726,6 +747,21 @@ button {
 .site-option.is-active .site-option-en {
   color: inherit;
   opacity: 0.78;
+}
+
+.site-option-count {
+  flex: none;
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-option:hover .site-option-count,
+.site-option.is-active .site-option-count {
+  color: inherit;
+  opacity: 0.75;
 }
 
 /* ---------------- 知识库视图 ---------------- */

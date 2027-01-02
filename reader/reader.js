@@ -22,16 +22,17 @@
   let articleKbId = '';
   let toastTimer = 0;
   let scrollTicking = false;
+  let pdfBusy = false;
 
   document.addEventListener('DOMContentLoaded', init);
 
   async function init() {
     [
       'progressBar', 'brandHome', 'btnTheme', 'themeLabel', 'btnFontDown', 'fontValue', 'btnFontUp',
-      'btnWidth', 'widthLabel', 'fontSelect', 'btnImages', 'imagesLabel', 'btnCopy', 'btnDownload', 'btnPrint', 'btnOriginal', 'btnLibrary',
+      'btnWidth', 'widthLabel', 'fontSelect', 'btnImages', 'imagesLabel', 'btnCopy', 'btnDownload', 'btnPdf', 'btnPrint', 'btnOriginal', 'btnLibrary',
       'article', 'sourceBadge', 'section', 'title',
       'description', 'byline', 'pubdate', 'readtime', 'hero', 'heroImg', 'heroCaption', 'warningBox',
-      'warningList', 'body', 'methodLabel', 'statsLine', 'kbNote', 'btnCopyFoot', 'btnDownloadFoot', 'btnOriginalFoot',
+      'warningList', 'body', 'methodLabel', 'statsLine', 'kbNote', 'btnCopyFoot', 'btnDownloadFoot', 'btnPdfFoot', 'btnOriginalFoot',
       'emptyState', 'emptyTitle', 'emptyText', 'emptySteps', 'emptyLink', 'btnTop', 'toast'
     ].forEach(function (id) { els[id] = document.getElementById(id); });
     els.metaSeps = Array.from(document.querySelectorAll('.meta-sep'));
@@ -546,14 +547,14 @@
     }
   }
 
-  function showToast(message) {
+  function showToast(message, duration) {
     if (!els.toast) return;
     els.toast.textContent = message;
     els.toast.classList.add('is-visible');
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () {
       els.toast.classList.remove('is-visible');
-    }, 2400);
+    }, duration || 2400);
   }
 
   async function copyText(text) {
@@ -606,6 +607,59 @@
     a.remove();
     window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
     showToast('已开始下载 Markdown 文件');
+  }
+
+  function setPdfBusy(busy) {
+    pdfBusy = busy;
+    [els.btnPdf, els.btnPdfFoot].forEach(function (btn) {
+      if (!btn) return;
+      btn.disabled = busy;
+      btn.classList.toggle('is-loading', busy);
+    });
+    if (els.btnPdf) {
+      const label = els.btnPdf.querySelector('.tool-label');
+      if (label) label.textContent = busy ? '生成中' : 'PDF';
+    }
+    if (els.btnPdfFoot) {
+      const footLabel = els.btnPdfFoot.lastChild;
+      if (footLabel && footLabel.nodeType === 3) {
+        footLabel.nodeValue = busy ? ' 生成中…' : ' 导出 PDF';
+      }
+    }
+  }
+
+  async function handleExportPdf() {
+    if (!articleData || pdfBusy) return;
+    const PDF = window.NewsReaderPDF;
+    if (!PDF || typeof PDF.generatePdf !== 'function') {
+      showToast('PDF 组件未加载，请刷新页面后重试', 3600);
+      return;
+    }
+    setPdfBusy(true);
+    showToast('正在生成 PDF，请稍候…', 60000);
+    try {
+      const result = await PDF.generatePdf(articleData, {
+        showImages: !!settings.showImages,
+        fontFamily: settings.fontFamily
+      });
+      const url = URL.createObjectURL(result.blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = Format.slugifyFilename(articleData.title) + '.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      let message = '已导出 PDF（' + result.pageCount + ' 页）';
+      if (result.skippedImages > 0) {
+        message += '，' + result.skippedImages + ' 张图片无法嵌入已跳过';
+      }
+      showToast(message, 3600);
+    } catch (err) {
+      showToast('导出 PDF 失败：' + String((err && err.message) || err), 4500);
+    } finally {
+      setPdfBusy(false);
+    }
   }
 
   /* ---------------------------------------------------------------- */
@@ -663,6 +717,8 @@
     els.btnCopyFoot.addEventListener('click', handleCopy);
     els.btnDownload.addEventListener('click', handleDownload);
     els.btnDownloadFoot.addEventListener('click', handleDownload);
+    if (els.btnPdf) els.btnPdf.addEventListener('click', handleExportPdf);
+    if (els.btnPdfFoot) els.btnPdfFoot.addEventListener('click', handleExportPdf);
     els.btnPrint.addEventListener('click', function () { window.print(); });
     if (els.btnLibrary) {
       els.btnLibrary.addEventListener('click', function () {
@@ -702,6 +758,9 @@
       } else if (event.key === 'i' || event.key === 'I') {
         event.preventDefault();
         toggleImages();
+      } else if (event.key === 'p' || event.key === 'P') {
+        event.preventDefault();
+        handleExportPdf();
       } else if (event.key === '+' || event.key === '=') {
         event.preventDefault();
         changeFont(1);

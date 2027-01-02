@@ -843,6 +843,75 @@ const CGTN_HTML = `<!doctype html>
 </body>
 </html>`;
 
+/* ------------------------------------------------------------------ */
+/* 14. China Daily 风格：正文在 .Artical_Content#Content 中               */
+/* ------------------------------------------------------------------ */
+
+const CHINADAILY_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cultural tourism gains momentum across China - China Daily</title>
+  <meta name="description" content="Theme parks, museums and festivals are drawing visitors across China as travel increasingly centers on participation and shared experiences." />
+  <meta name="author" content="GENG FEIFEI" />
+  <meta property="og:site_name" content="China Daily">
+  <meta property="article:published_time" content="2027-01-02T09:00:00+08:00">
+  <style>body { font-family: Arial, sans-serif; margin: 0; }</style>
+</head>
+<body>
+  <header class="site-header"><nav><a href="/">China Daily</a> <a href="/china">China</a></nav></header>
+  <div class="main-wrap">
+    <div class="Artical_Left Artical_Left_Article">
+      <h1>Cultural tourism gains momentum across China</h1>
+      <div class="info"><span>By GENG FEIFEI</span><span>2027-01-02 09:00</span></div>
+      <div class="Artical_Content" id="Content">
+        <p>CHINADAILY_P1: Theme parks and scenic areas across China attracted visitors with interactive performances over the past year, turning museum visits into cross-city journeys and drawing larger crowds during public holidays.</p>
+        <p>CHINADAILY_P2: Performers costumed as mythical and historical characters welcomed visitors with warm smiles, pausing for photos and playing casual games that made traditional stories easier for younger audiences to enjoy.</p>
+        <p>CHINADAILY_P3: Local tourism authorities said ticket bundles and evening shows helped extend stays, while festivals combining food, music and craft markets brought new spending to smaller cities and rural counties.</p>
+      </div>
+    </div>
+    <aside class="related-news"><p>RELATED_NOISE: A sidebar teaser about shopping festivals that must stay out of the reading view.</p></aside>
+  </div>
+  <footer><p>Copyright 1995-2027 China Daily. All rights reserved.</p></footer>
+</body>
+</html>`;
+
+/* ------------------------------------------------------------------ */
+/* 15. Global Times 风格：正文在 .article_content 中，用 <br><br> 分段    */
+/* ------------------------------------------------------------------ */
+
+const GLOBALTIMES_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Expert warns of wider regional fallout - Global Times</title>
+  <meta name="description" content="A Chinese expert warned that escalating strikes could reshape security calculations across the wider region in the coming months." />
+  <meta name="author" content="Xia Wenxin" />
+  <meta property="og:site_name" content="Global Times">
+  <style>body { font-family: Arial, sans-serif; margin: 0; }</style>
+</head>
+<body>
+  <div class="container article_section">
+    <div class="article_page">
+      <div class="article">
+        <div class="article_top">
+          <div class="article_column">WORLD / MID-EAST</div>
+          <div class="article_title">Expert warns of wider regional fallout</div>
+          <div class="author_share"><span class="author_name">Xia Wenxin</span></div>
+        </div>
+        <div class="article_content">
+          <center><img src="/img/photo.png" alt="Photo: Xinhua" /></center>
+          <p class="picture">A missile is seen in the sky over the West Bank city of Hebron. Photo: Xinhua</p>
+          <br />GLOBALTIMES_P1: A Chinese analyst said that the decision to escalate strikes at the start of the new year reflected efforts to break a prolonged stalemate and reshape bargaining positions before regional talks resume.<br /><br />GLOBALTIMES_P2: Energy markets and shipping routes have already felt the effects, with insurers raising premiums for vessels passing through nearby waters and airlines rerouting several overnight flights.<br /><br />GLOBALTIMES_P3: Diplomats in the region called for restraint and renewed negotiations, warning that a wider conflict would impose heavy costs on civilians and make post-war reconstruction far more difficult.<br /><br />
+        </div>
+        <div class="related_article"><p>RELATED_NOISE: A related headline block that must stay out of the reading view.</p></div>
+      </div>
+    </div>
+  </div>
+  <footer><p>Copyright © Global Times. All rights reserved.</p></footer>
+</body>
+</html>`;
+
 export {
   ECONOMIST_SOFT_PAYWALL_HTML,
   SCMP_NEXT_DATA_HTML,
@@ -858,5 +927,7 @@ export {
   SCMP_DOM_ONLY_HTML,
   INDEX_HTML,
   CGTN_HTML,
+  CHINADAILY_HTML,
+  GLOBALTIMES_HTML,
   buildFlightHTML
 };
