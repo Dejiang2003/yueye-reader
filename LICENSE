@@ -1,0 +1,235 @@
+阅页 · 新闻全文提取器（Yueye News Reader）
+严格非商业许可协议（禁止商用 · 禁止访问未授权项目）
+Strict Non-Commercial License
+(No Commercial Use · No Unauthorized Access or Unauthorized Projects)
+
+版本 1.0 · 生效日期：2027 年 1 月 2 日
+
+版权所有 © 2026-2027 Dejiang2003。保留所有权利（All Rights Reserved）。
+项目地址：https://github.com/Dejiang2003/yueye-reader
+授权联系：zhangdejiang2021@163.com
+
+本许可协议（以下简称“本协议”）是版权人与本项目使用者之间就“阅页 · 新闻全文提取器”（以下简称“本项目”）达成的具有法律约束力的协议。任何人以任何方式访问、下载、安装、复制、运行、修改或以其他方式使用本项目的全部或任何部分，即视为已完整阅读、理解并同意接受本协议及《法律声明》（LEGAL.md）的全部条款。如不同意，请立即停止使用并删除本项目的所有副本。
+
+
+第一条 定义
+
+1.1 “本项目”指“阅页 · 新闻全文提取器”（Yueye News Reader），包括但不限于本仓库中的源代码、目标代码、浏览器扩展包、正文提取规则与站点规则、阅读视图、本地知识库、界面、图标、脚本、测试、文档、截图，以及本仓库的提交历史、分支、本项目的任何部分及其衍生作品。
+
+1.2 “版权人”指 Dejiang2003（GitHub 账号：Dejiang2003；联系邮箱：zhangdejiang2021@163.com），或经其书面指定的继受人。
+
+1.3 “商业用途”指任何以直接或间接获取经济利益、经营利益或商业优势为目的的使用，包括但不限于第二条所列情形。
+
+1.4 “未授权项目”指未获得版权人事先明确书面授权的任何个人、组织、公司、产品、服务、网站、平台、系统或项目（含开源或闭源软件项目）及其运营者。
+
+1.5 “书面授权”指由版权人本人签发并明确载明授权范围、期限与方式的书面文件（含经版权人确认的电子邮件）。
+
+1.6 “衍生作品”指基于本项目的全部或任何部分进行修改、翻译、改编、合并、拆分、反编译或以其他方式转换后形成的作品。
+
+1.7 “提取内容”指使用者通过本项目从目标网页中提取、展开、保存、导出或阅读的文章正文、标题、图片、图表及其他内容。提取内容的著作权及其他权利归原媒体、作者或其他权利人所有，不属于本项目，也不在本协议授权范围之内。
+
+
+第二条 禁止商业使用
+
+未经版权人事先书面授权，任何个人或组织不得将本项目的全部或任何部分（包括衍生作品）用于任何商业用途，包括但不限于：
+
+(a) 出售、出租、许可、再许可、转让或分发本项目，或据此收取任何费用；
+(b) 将本项目全部或部分内容捆绑、集成、嵌入任何商业产品、商业服务、收费软件、付费墙、SaaS、应用商店上架产品或广告变现产品中；
+(c) 在企业、机构或组织的经营活动中使用本项目，或以本项目直接或间接获取营业收入、广告收入、流量收益、推广收益或其他商业利益；
+(d) 以本项目为基础提供付费咨询、付费部署、付费定制、培训、技术支持或其他商业服务；
+(e) 将本项目用于商业产品的竞品分析、基准测试宣传或其他商业目的；
+(f) 其他任何直接或间接获取经济利益或商业优势的使用行为。
+
+即使对本项目的源代码进行了修改、删减、改写、翻译、混淆或与其他代码合并，上述禁止仍然适用。
+
+
+第三条 禁止访问未授权项目与禁止未授权访问
+
+3.1 未经版权人事先书面授权，任何未授权项目及其运营者、维护者、贡献者与使用者不得以任何方式访问、获取、使用、复制、引用、链接、调用、修改、合并、发布、分发、再许可、出售、镜像或以其他方式利用本项目的全部或任何部分（包括源代码、提取规则、图标、文档、截图、提交历史及任何衍生作品）。
+
+3.2 未经版权人事先书面授权，任何人不得将本项目的全部或任何部分提供、披露、转交或授权给任何未授权项目使用，也不得代表未授权项目访问或使用本项目。
+
+3.3 使用者不得将本项目（包括修改后的版本与衍生作品）用于访问、接入、抓取、扫描、探测、绕过、干扰、破坏或攻击任何未经合法授权的网站、系统、服务、平台、账号、数据或其他项目（即“访问未授权项目”），包括但不限于：规避登录验证、身份认证、硬付费墙、DRM 或其他访问控制措施；未经授权采集、下载或传播他人作品、数据或内容；向未获授权的系统发送请求、注入脚本或内容。
+
+3.4 任何未经版权人事先书面授权的访问、使用、复制、修改或分发行为均属侵权，不受本协议任何条款的保护；版权人保留依法追究其法律责任的全部权利。
+
+
+第四条 授权范围（唯一允许的用途）
+
+4.1 在遵守本协议全部条款的前提下，版权人仅授予使用者一项有限、非排他、不可转让、不可再许可、可随时撤销的许可：在本人控制的设备上，以个人、非公开、非商业的本地阅读、学习、研究或技术评估为目的，安装并运行本项目的未修改副本。
+
+4.2 使用者必须完整保留本项目中的所有版权声明、许可协议与法律声明，不得删除、遮蔽或篡改。
+
+4.3 除本条第 4.1 款明确授予的权利外，本协议未以明示、默示、禁止反言或其他任何方式授予使用者任何其他权利；版权人保留一切未明示授予的权利。任何超出第 4.1 款范围的使用，均须事先取得版权人的书面授权。
+
+
+第五条 其他禁止行为
+
+未经版权人事先书面授权，使用者不得：
+
+(a) 复制、修改、翻译、改编、反编译、反汇编、逆向工程本项目，或创作衍生作品；
+(b) 发布、分发、传播、向公众提供、出租、出借、出售、转让、再许可或镜像本项目的全部或任何部分；
+(c) 将本项目全部或任何部分上传、提交或提供给任何第三方平台、代码托管平台、软件仓库、扩展商店或未授权项目；
+(d) 移除、更改或隐藏本项目的名称、作者署名、版权声明、许可协议或其他权利声明；
+(e) 使用本项目的名称、“阅页”、Yueye 等名称、标识或作者署名进行宣传、背书，或造成与本项目存在关联的误认；
+(f) 将本项目的全部或任何部分用于训练、微调、评测任何人工智能或机器学习模型，或用于构建任何数据集、语料库、代码生成工具的检索库；
+(g) 将提取内容用于转载、传播、出版、出租、销售、信息网络传播或其他侵犯原权利人著作权的用途，或用于任何商业目的；如需公开使用提取内容，应自行取得原权利人的授权；
+(h) 以违反任何适用法律法规或侵犯任何第三方合法权益的方式使用本项目。
+
+
+第六条 协议终止
+
+6.1 使用者违反本协议任何条款的，本协议项下的全部许可自违反行为发生之日起自动终止，无需版权人另行通知。
+
+6.2 协议终止后，使用者应立即停止使用本项目，并删除、销毁其持有的本项目全部副本及其派生内容。
+
+6.3 本协议的终止不影响版权人依据本协议或法律享有的其他权利与救济，也不影响第二条、第三条、第五条、第七条、第八条、第九条在终止后的继续有效。
+
+
+第七条 免责声明
+
+7.1 本项目按“现状”（AS IS）和“现有”（AS AVAILABLE）提供，版权人不作任何明示或默示的保证，包括但不限于对适销性、特定用途适用性、准确性、完整性、不侵权、无中断或无错误的保证。
+
+7.2 本项目仅对使用者浏览器中已加载的页面内容进行本地提取与排版，不对提取内容的真实性、准确性、完整性或合法性作出任何保证。提取内容的一切权利归原媒体、作者或其他权利人所有。使用者应确保其对目标页面的访问与提取已获得合法授权，并遵守目标网站的服务条款、版权声明与所在地区法律法规；不得将本项目用于绕过登录验证、硬付费墙、DRM 或其他技术访问控制措施。因使用本项目或使用提取内容产生的一切风险与合规责任，由使用者自行承担。
+
+7.3 版权人无义务为本项目提供任何更新、维护、缺陷修复或技术支持。
+
+
+第八条 责任限制
+
+在适用法律允许的最大范围内，版权人不对因使用或无法使用本项目而产生的任何直接、间接、附带、特殊、惩罚性或结果性损害（包括但不限于利润损失、数据丢失、业务中断、商誉损失、第三方索赔或行政处罚）承担任何责任，即使版权人已被告知此类损害的可能性。使用者违反本协议或法律法规使用本项目所引起的一切责任，由使用者自行承担。
+
+
+第九条 法律适用与争议解决
+
+9.1 本协议的订立、效力、解释、履行及争议解决均适用中华人民共和国法律（为本协议之目的，不包括香港特别行政区、澳门特别行政区及台湾地区的法律），不考虑其冲突法规则。
+
+9.2 因本协议引起的或与本协议有关的任何争议，双方应首先友好协商解决；协商不成的，任何一方均可向版权人住所地有管辖权的人民法院提起诉讼。
+
+
+第十条 其他条款
+
+10.1 若本协议任何条款被认定为无效或不可执行，不影响其余条款的效力，其余条款继续有效。
+
+10.2 版权人未行使或延迟行使本协议项下的任何权利，不构成对该权利的放弃。
+
+10.3 本协议与《法律声明》（LEGAL.md）构成双方就本项目达成的完整协议。版权人另行签发的书面授权与本协议不一致的，以书面授权为准。
+
+10.4 版权人可在不另行通知的情况下更新本协议；更新后的版本自发布之日起生效，最新版本以本项目仓库中的 LICENSE 文件为准。
+
+10.5 本协议以中文撰写。下方英文译文仅为方便理解，如中英文版本存在任何歧义或冲突，以中文版本为准。
+
+
+======================================================================
+ENGLISH TRANSLATION (FOR REFERENCE ONLY — THE CHINESE TEXT PREVAILS)
+======================================================================
+
+Yueye News Reader
+Strict Non-Commercial License
+(No Commercial Use · No Unauthorized Access or Unauthorized Projects)
+
+Version 1.0 · Effective date: January 2, 2027
+
+Copyright © 2026-2027 Dejiang2003. All Rights Reserved.
+Project: https://github.com/Dejiang2003/yueye-reader
+Licensing contact: zhangdejiang2021@163.com
+
+This License Agreement (the "License") is a legally binding agreement between the Copyright Holder and any user of "Yueye News Reader" (the "Project"). By accessing, downloading, installing, copying, running, modifying or otherwise using the Project in whole or in part, you are deemed to have read, understood and agreed to be bound by all terms of this License and the Legal Notice (LEGAL.md). If you do not agree, you must immediately stop using the Project and delete all copies of it.
+
+1. Definitions
+
+1.1 "Project" means "Yueye News Reader", including but not limited to the source code, object code, browser extension package, article extraction rules and site rules, reader view, local knowledge library, user interface, icons, scripts, tests, documentation and screenshots in this repository, as well as the repository's commit history, branches, any part of the Project and any Derivative Works.
+
+1.2 "Copyright Holder" means Dejiang2003 (GitHub account: Dejiang2003; contact email: zhangdejiang2021@163.com), or any successor designated by the Copyright Holder in writing.
+
+1.3 "Commercial Use" means any use for the purpose of directly or indirectly obtaining economic benefit, business benefit or commercial advantage, including but not limited to the cases listed in Article 2.
+
+1.4 "Unauthorized Project" means any individual, organization, company, product, service, website, platform, system or project (including open-source or closed-source software projects) and its operators that has not obtained the prior express written authorization of the Copyright Holder.
+
+1.5 "Written Authorization" means a written document (including an email confirmed by the Copyright Holder) issued personally by the Copyright Holder and expressly stating the scope, term and manner of the authorization.
+
+1.6 "Derivative Work" means any work formed by modifying, translating, adapting, merging, splitting, decompiling or otherwise transforming the Project in whole or in part.
+
+1.7 "Extracted Content" means the article text, headlines, images, charts and other content that users extract, expand, save, export or read from target web pages through the Project. The copyright and other rights in Extracted Content belong to the original media, authors or other rights holders; Extracted Content is not part of the Project and is not licensed under this License.
+
+2. Prohibition of Commercial Use
+
+Without the prior written authorization of the Copyright Holder, no individual or organization may use the Project in whole or in part (including Derivative Works) for any Commercial Use, including but not limited to:
+
+(a) selling, renting, licensing, sublicensing, transferring or distributing the Project, or charging any fee for it;
+(b) bundling, integrating or embedding the Project in whole or in part into any commercial product, commercial service, paid software, paywall, SaaS, app-store product or advertising-monetized product;
+(c) using the Project in the business operations of any enterprise, institution or organization, or directly or indirectly deriving revenue, advertising income, traffic income, promotional income or other commercial benefit from the Project;
+(d) providing paid consulting, paid deployment, paid customization, training, technical support or other commercial services based on the Project;
+(e) using the Project for competitive analysis, benchmark publicity or other commercial purposes;
+(f) any other use that directly or indirectly obtains economic benefit or commercial advantage.
+
+These prohibitions continue to apply even if the source code of the Project has been modified, deleted, rewritten, translated, obfuscated or merged with other code.
+
+3. Prohibition of Unauthorized Projects and Unauthorized Access
+
+3.1 Without the prior written authorization of the Copyright Holder, no Unauthorized Project, nor its operators, maintainers, contributors or users, may access, obtain, use, copy, cite, link to, call, modify, merge, publish, distribute, sublicense, sell, mirror or otherwise exploit the Project in whole or in part (including source code, extraction rules, icons, documentation, screenshots, commit history and any Derivative Works).
+
+3.2 Without the prior written authorization of the Copyright Holder, no one may provide, disclose, hand over or license the Project in whole or in part to any Unauthorized Project, nor access or use the Project on behalf of an Unauthorized Project.
+
+3.3 Users may not use the Project (including modified versions and Derivative Works) to access, connect to, crawl, scan, probe, bypass, interfere with, damage or attack any website, system, service, platform, account, data or other project that they are not legally authorized to access (i.e. "accessing an unauthorized project"), including but not limited to: circumventing login verification, identity authentication, hard paywalls, DRM or other access control measures; collecting, downloading or disseminating others' works, data or content without authorization; sending requests or injecting scripts or content into systems without authorization.
+
+3.4 Any access, use, copying, modification or distribution without the prior written authorization of the Copyright Holder constitutes infringement and is not protected by any provision of this License; the Copyright Holder reserves all rights to pursue legal liability.
+
+4. Scope of License (Sole Permitted Use)
+
+4.1 Subject to full compliance with this License, the Copyright Holder grants the user only a limited, non-exclusive, non-transferable, non-sublicensable and revocable license to install and run an unmodified copy of the Project on devices under the user's own control, solely for personal, private, non-commercial local reading, study, research or technical evaluation.
+
+4.2 The user must retain in full all copyright notices, license terms and legal notices in the Project, and must not delete, obscure or alter them.
+
+4.3 Except for the rights expressly granted in Section 4.1, this License grants the user no other rights, whether by implication, estoppel or otherwise; the Copyright Holder reserves all rights not expressly granted. Any use beyond Section 4.1 requires the prior written authorization of the Copyright Holder.
+
+5. Other Prohibited Acts
+
+Without the prior written authorization of the Copyright Holder, the user may not:
+
+(a) copy, modify, translate, adapt, decompile, disassemble or reverse engineer the Project, or create Derivative Works;
+(b) publish, distribute, disseminate, make available to the public, rent, lend, sell, transfer, sublicense or mirror the Project in whole or in part;
+(c) upload, submit or provide the Project in whole or in part to any third-party platform, code hosting platform, software repository, extension store or Unauthorized Project;
+(d) remove, alter or conceal the Project's name, author attribution, copyright notices, license terms or other rights notices;
+(e) use the Project's name, the names "阅页" or "Yueye", its logo or the author's name for publicity or endorsement, or to create a false impression of association with the Project;
+(f) use the Project in whole or in part to train, fine-tune or evaluate any artificial intelligence or machine learning model, or to build any dataset, corpus or retrieval database for code generation tools;
+(g) use Extracted Content for reposting, dissemination, publication, rental, sale, communication to the public or other purposes that infringe the copyright of the original rights holders, or for any commercial purpose; anyone wishing to use Extracted Content publicly must obtain authorization from the original rights holders;
+(h) use the Project in any manner that violates any applicable laws or regulations or infringes the lawful rights and interests of any third party.
+
+6. Termination
+
+6.1 If the user breaches any term of this License, all licenses granted under this License terminate automatically from the date of the breach, without further notice from the Copyright Holder.
+
+6.2 Upon termination, the user must immediately stop using the Project and delete or destroy all copies of the Project and derived content in the user's possession.
+
+6.3 Termination does not affect other rights and remedies of the Copyright Holder under this License or law, nor the continued validity of Articles 2, 3, 5, 7, 8 and 9 after termination.
+
+7. Disclaimer of Warranties
+
+7.1 The Project is provided "AS IS" and "AS AVAILABLE", without any express or implied warranty, including but not limited to any warranty of merchantability, fitness for a particular purpose, accuracy, completeness, non-infringement, uninterrupted or error-free operation.
+
+7.2 The Project only extracts and typesets, locally, page content already loaded in the user's browser, and makes no warranty as to the authenticity, accuracy, completeness or legality of Extracted Content. All rights in Extracted Content belong to the original media, authors or other rights holders. The user shall ensure that their access to and extraction from target pages is lawfully authorized, and shall comply with the terms of service, copyright notices and applicable laws and regulations of the target websites; the Project shall not be used to circumvent login verification, hard paywalls, DRM or other technical access control measures. All risks and compliance responsibilities arising from the use of the Project or Extracted Content shall be borne by the user.
+
+7.3 The Copyright Holder has no obligation to provide any updates, maintenance, bug fixes or technical support for the Project.
+
+8. Limitation of Liability
+
+To the maximum extent permitted by applicable law, the Copyright Holder shall not be liable for any direct, indirect, incidental, special, punitive or consequential damages (including but not limited to loss of profits, loss of data, business interruption, loss of goodwill, third-party claims or administrative penalties) arising from the use of or inability to use the Project, even if the Copyright Holder has been advised of the possibility of such damages. All liability arising from the user's use of the Project in violation of this License or laws and regulations shall be borne by the user.
+
+9. Governing Law and Dispute Resolution
+
+9.1 The formation, validity, interpretation, performance and dispute resolution of this License are governed by the laws of the People's Republic of China (excluding, for the purpose of this License, the laws of the Hong Kong Special Administrative Region, the Macao Special Administrative Region and the Taiwan region), without regard to its conflict-of-laws rules.
+
+9.2 Any dispute arising from or relating to this License shall first be resolved through friendly negotiation; if negotiation fails, either party may bring a lawsuit before a people's court with jurisdiction at the domicile of the Copyright Holder.
+
+10. Miscellaneous
+
+10.1 If any provision of this License is held invalid or unenforceable, the remaining provisions shall remain in full force and effect.
+
+10.2 Failure or delay by the Copyright Holder in exercising any right under this License shall not constitute a waiver of that right.
+
+10.3 This License and the Legal Notice (LEGAL.md) constitute the entire agreement between the parties regarding the Project. Where a separate Written Authorization issued by the Copyright Holder conflicts with this License, the Written Authorization prevails.
+
+10.4 The Copyright Holder may update this License without notice; an updated version takes effect upon publication, and the latest version is the LICENSE file in the Project repository.
+
+10.5 This License is written in Chinese. The English translation above is provided for reference only; in case of any ambiguity or conflict between the Chinese and English versions, the Chinese version prevails.

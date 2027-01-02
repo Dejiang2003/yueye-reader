@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "阅页 · 新闻全文提取器（Manifest V3 浏览器扩展）",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "test": "node --test tests/unit.test.mjs",
     "test:e2e": "node tests/e2e.mjs",
