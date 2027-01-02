@@ -286,6 +286,62 @@
     addImage(blocks, src, img.getAttribute('alt') || '', img.getAttribute('title') || '');
   }
 
+  /**
+   * 一些站点（如 CGTN 的 .cmsImage）不用 <figure>，而是用 div 包住图片与图注，
+   * 并把同一段图注同时放在隐藏层与可见层里；这里去掉重复的图注文本。
+   */
+  function normalizeCaptionText(value) {
+    const text = cleanInline(value);
+    if (!text) return '';
+    const words = text.split(' ');
+    if (words.length >= 6 && words.length % 2 === 0) {
+      const half = words.length / 2;
+      if (words.slice(0, half).join(' ') === words.slice(half).join(' ')) {
+        return words.slice(0, half).join(' ');
+      }
+    }
+    return text;
+  }
+
+  /** 判断一个容器是否是「图片 + 短图注」块，而不是包含图片的正文容器。 */
+  function looksLikeImageBlock(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (!el.querySelector('img')) return false;
+    const words = attrWords(el);
+    const imageish = /\b(image|images|img|photo|photos|picture|pic|figure|media|caption)\b/i.test(words) ||
+      !!el.querySelector('figcaption');
+    if (!imageish) return false;
+    const text = cleanInline(rawText(el));
+    if (!text || text.length > 700) return false;
+    const paragraphs = el.querySelectorAll('p');
+    for (let i = 0; i < paragraphs.length && i < 20; i += 1) {
+      if (cleanInline(rawText(paragraphs[i])).length > 180) return false;
+    }
+    return true;
+  }
+
+  function handleImageBlock(el, blocks, state) {
+    let caption = '';
+    const captionEl = el.querySelector(
+      'figcaption, .imageCaption .wrapper-visible, .imageCaption, [class*="caption"], [class*="Caption"]'
+    );
+    if (captionEl) caption = normalizeCaptionText(rawText(captionEl));
+    if (!caption) {
+      const text = normalizeCaptionText(rawText(el));
+      if (text && text.length <= 300) caption = text;
+    }
+    const imgs = Array.from(el.querySelectorAll('img')).slice(0, 2);
+    let added = false;
+    for (let i = 0; i < imgs.length; i += 1) {
+      const img = imgs[i];
+      const src = pickImageSrc(img, state.baseUrl);
+      if (!src) continue;
+      addImage(blocks, src, img.getAttribute('alt') || '', i === 0 ? caption : '');
+      added = true;
+    }
+    if (!added && caption && caption.length >= 30) pushParagraph(blocks, caption);
+  }
+
   function handleList(el, blocks, ordered) {
     const direct = Array.from(el.children).filter(function (c) { return c.tagName === 'LI'; });
     const lis = direct.length ? direct : Array.from(el.querySelectorAll('li'));
@@ -361,6 +417,10 @@
 
     if (tag === 'FIGURE') {
       handleFigure(el, blocks, state);
+      return;
+    }
+    if ((tag === 'DIV' || tag === 'SECTION') && looksLikeImageBlock(el)) {
+      handleImageBlock(el, blocks, state);
       return;
     }
     if (tag === 'HR') {

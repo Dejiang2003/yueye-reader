@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>阅页 · 本地知识库</title>
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <div class="brand">
+        <img src="../icons/icon.svg" width="46" height="46" alt="">
+        <div>
+          <div class="brand-line">
+            <h1>阅页</h1>
+            <span class="brand-tag">知识库</span>
+          </div>
+          <p>本地文章知识库 · 自动保存、随时回看与整理</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-ghost" id="btnOptions" type="button">设置</button>
+        <button class="btn btn-ghost" id="btnExport" type="button">导出备份</button>
+        <button class="btn btn-ghost" id="btnImport" type="button">导入备份</button>
+        <button class="btn btn-danger-ghost" id="btnClear" type="button">清空知识库</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+    </header>
+
+    <section class="stats-row" aria-label="知识库概览">
+      <div class="stat-card">
+        <span class="stat-value" id="statCount">0</span>
+        <span class="stat-label">篇文章</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="statFavorites">0</span>
+        <span class="stat-label">篇收藏</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="statSites">0</span>
+        <span class="stat-label">个来源站点</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="statReading">0</span>
+        <span class="stat-label">分钟累计阅读</span>
+      </div>
+      <div class="stat-card stat-usage">
+        <div class="usage-head">
+          <span class="stat-label">本地存储用量</span>
+          <span class="usage-text" id="usageText">—</span>
+        </div>
+        <div class="usage-bar" aria-hidden="true"><span id="usageFill"></span></div>
+        <span class="usage-hint">所有文章仅保存在本机浏览器，不会上传</span>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="搜索与筛选">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="m16 16 4.5 4.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索标题、作者、站点、正文、标签或笔记…" autocomplete="off" spellcheck="false" aria-label="搜索知识库">
+      </div>
+      <select id="filterSite" class="select" aria-label="按站点筛选"></select>
+      <select id="filterTag" class="select" aria-label="按标签筛选"></select>
+      <select id="sortSelect" class="select" aria-label="排序方式">
+        <option value="recent">最近保存</option>
+        <option value="saved-asc">最早保存</option>
+        <option value="updated-desc">最近更新</option>
+        <option value="title-asc">标题 A–Z</option>
+        <option value="reading-desc">阅读时长</option>
+      </select>
+      <label class="fav-toggle">
+        <input type="checkbox" id="filterFav">
+        <span>只看收藏</span>
+      </label>
+    </section>
+
+    <section class="selection-bar" id="selectionBar" aria-label="批量操作">
+      <label class="select-all">
+        <input type="checkbox" id="selectAll">
+        <span>全选当前列表</span>
+      </label>
+      <span class="selection-count" id="selectionCount">已选 0 篇</span>
+      <div class="selection-actions">
+        <button class="mini-btn" id="btnBatchFav" type="button" disabled>收藏所选</button>
+        <button class="mini-btn" id="btnBatchUnfav" type="button" disabled>取消收藏</button>
+        <button class="mini-btn" id="btnBatchTag" type="button" disabled>添加标签</button>
+        <button class="mini-btn" id="btnBatchExport" type="button" disabled>导出所选</button>
+        <button class="mini-btn mini-danger" id="btnBatchDelete" type="button" disabled>删除所选</button>
+      </div>
+      <span class="list-summary" id="listSummary"></span>
+    </section>
+
+    <main class="kb-list" id="kbList" aria-live="polite"></main>
+
+    <section class="empty" id="emptyState" hidden>
+      <img class="empty-icon" src="../icons/icon.svg" width="64" height="64" alt="">
+      <h2 id="emptyTitle">知识库还是空的</h2>
+      <p id="emptyText">在文章页面点击浏览器工具栏中的「阅页」图标，选择「阅读视图」或「复制正文」，识别后的文章会自动保存到这里，之后随时可以回来继续阅读。</p>
+    </section>
+
+    <footer class="page-foot">
+      <span>文章保存在本机浏览器存储中，重启浏览器后仍可离线回看；同一链接再次提取会自动更新原条目。</span>
+      <button class="link-btn" id="btnRepair" type="button" title="清理索引与正文不一致的无效数据">清理无效数据</button>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">编辑标签与笔记</h2>
+      <p class="modal-sub" id="modalSub"></p>
+      <label class="modal-field" for="modalTags">
+        <span>标签</span>
+        <input id="modalTags" type="text" placeholder="用逗号分隔，例如：经济, 长读, 待整理" autocomplete="off">
+        <small>最多 12 个标签，每个不超过 24 个字符</small>
+      </label>
+      <label class="modal-field" id="modalNoteField" for="modalNote">
+        <span>笔记</span>
+        <textarea id="modalNote" rows="4" maxlength="2000" placeholder="写下你的想法或摘录要点…"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="modalCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="modalSave" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../lib/sites.js"></script>
+  <script src="../lib/format.js"></script>
+  <script src="../lib/kb.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>

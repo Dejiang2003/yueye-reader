@@ -182,6 +182,32 @@ body {
   flex: none;
 }
 
+.top-kb-btn {
+  padding: 0 0 0 10px;
+  margin-left: 2px;
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.top-kb-btn:hover {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.top-kb-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* ---------------- 布局 ---------------- */
 
 .layout {
@@ -427,6 +453,103 @@ body {
   font-weight: 650;
   color: var(--text);
   line-height: 1.2;
+}
+
+/* 阅读字体 */
+
+.font-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.font-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.font-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.font-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.font-option:hover .font-chip {
+  border-color: var(--line-strong);
+}
+
+.font-option input:checked + .font-chip {
+  border-color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.font-option input:focus-visible + .font-chip {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.font-calibri {
+  font-family: "Calibri", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.font-georgia {
+  font-family: "Georgia", "Microsoft YaHei", "PingFang SC", serif;
+}
+
+.font-helvetica {
+  font-family: "Helvetica", "Helvetica Neue", "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+}
+
+.font-times-new-roman {
+  font-family: "Times New Roman", "Microsoft YaHei", "PingFang SC", SimSun, serif;
+}
+
+.font-arial {
+  font-family: "Arial", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.font-cambria {
+  font-family: "Cambria", "Georgia", "Microsoft YaHei", "PingFang SC", serif;
+}
+
+.font-verdana {
+  font-family: "Verdana", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.font-tahoma {
+  font-family: "Tahoma", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.font-trebuchet-ms {
+  font-family: "Trebuchet MS", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.font-palatino {
+  font-family: "Palatino Linotype", "Palatino", "Book Antiqua", "Georgia", "Microsoft YaHei", "PingFang SC", serif;
 }
 
 /* 滑杆 */
@@ -840,6 +963,11 @@ input[type="range"] {
   padding-right: 10px;
 }
 
+.preview[data-width="ultrawide"] {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
 .preview-topline {
   display: flex;
   align-items: center;
@@ -870,7 +998,7 @@ input[type="range"] {
 
 .preview-title {
   margin-bottom: 9px;
-  font-family: var(--font-serif);
+  font-family: var(--p-font-family, var(--font-serif));
   font-size: 23px;
   font-weight: 700;
   line-height: 1.26;
@@ -881,7 +1009,7 @@ input[type="range"] {
 
 .preview-meta {
   margin-bottom: 14px;
-  font-family: var(--font-sans);
+  font-family: var(--p-font-family, var(--font-sans));
   font-size: 10.5px;
   color: var(--p-muted);
 }
@@ -903,7 +1031,7 @@ input[type="range"] {
 }
 
 .preview-body {
-  font-family: var(--font-serif);
+  font-family: var(--p-font-family, var(--font-serif));
   font-size: var(--p-font-size, 15px);
   line-height: 1.82;
   color: var(--p-soft);
@@ -1127,6 +1255,10 @@ input[type="range"] {
     align-items: flex-start;
     gap: 12px;
     margin-bottom: 18px;
+  }
+
+  .font-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .card {

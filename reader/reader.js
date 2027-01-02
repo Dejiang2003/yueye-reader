@@ -6,10 +6,20 @@
 
   const Shared = window.NewsReaderShared;
   const Format = window.NewsReaderFormat;
+  const KB = window.NewsReaderKB;
+  let kbStore = null;
+  try {
+    kbStore = KB ? KB.createKBStore() : null;
+  } catch (err) {
+    kbStore = null;
+  }
 
   const els = {};
   let settings = Shared.normalizeSettings(Shared.DEFAULT_SETTINGS);
   let articleData = null;
+  let articleSource = '';
+  let articleKbMeta = null;
+  let articleKbId = '';
   let toastTimer = 0;
   let scrollTicking = false;
 
@@ -18,13 +28,15 @@
   async function init() {
     [
       'progressBar', 'brandHome', 'btnTheme', 'themeLabel', 'btnFontDown', 'fontValue', 'btnFontUp',
-      'btnWidth', 'widthLabel', 'btnCopy', 'btnDownload', 'btnPrint', 'btnOriginal', 'article', 'sourceBadge', 'section', 'title',
+      'btnWidth', 'widthLabel', 'fontSelect', 'btnImages', 'imagesLabel', 'btnCopy', 'btnDownload', 'btnPrint', 'btnOriginal', 'btnLibrary',
+      'article', 'sourceBadge', 'section', 'title',
       'description', 'byline', 'pubdate', 'readtime', 'hero', 'heroImg', 'heroCaption', 'warningBox',
-      'warningList', 'body', 'methodLabel', 'statsLine', 'btnCopyFoot', 'btnDownloadFoot', 'btnOriginalFoot',
+      'warningList', 'body', 'methodLabel', 'statsLine', 'kbNote', 'btnCopyFoot', 'btnDownloadFoot', 'btnOriginalFoot',
       'emptyState', 'emptyTitle', 'emptyText', 'emptySteps', 'emptyLink', 'btnTop', 'toast'
     ].forEach(function (id) { els[id] = document.getElementById(id); });
     els.metaSeps = Array.from(document.querySelectorAll('.meta-sep'));
 
+    populateFontSelect();
     bindEvents();
     settings = await loadSettings();
     applySettings();
@@ -41,6 +53,17 @@
   /* ---------------------------------------------------------------- */
   /* 设置                                                              */
   /* ---------------------------------------------------------------- */
+
+  function populateFontSelect() {
+    if (!els.fontSelect) return;
+    els.fontSelect.replaceChildren();
+    Shared.FONTS.forEach(function (font) {
+      const option = document.createElement('option');
+      option.value = font.id;
+      option.textContent = font.label;
+      els.fontSelect.appendChild(option);
+    });
+  }
 
   async function loadSettings() {
     try {
@@ -73,12 +96,46 @@
     root.dataset.theme = settings.theme;
     root.dataset.width = settings.lineWidth;
     root.style.setProperty('--font-size', settings.fontSize + 'px');
+    root.style.setProperty('--font-read', Shared.fontStack(settings.fontFamily));
     els.fontValue.textContent = String(settings.fontSize);
     const widthItem = Shared.LINE_WIDTHS.find(function (w) { return w.id === settings.lineWidth; }) || Shared.LINE_WIDTHS[1];
     els.widthLabel.textContent = widthItem.label;
     els.themeLabel.textContent = Shared.themeLabel(settings.theme);
+    if (els.fontSelect) els.fontSelect.value = settings.fontFamily;
+    if (els.btnImages) {
+      const imagesOn = !!settings.showImages;
+      els.btnImages.classList.toggle('is-off', !imagesOn);
+      els.btnImages.setAttribute('aria-pressed', imagesOn ? 'true' : 'false');
+      els.btnImages.title = (imagesOn ? '隐藏图片' : '显示图片') + ' (I)';
+      if (els.imagesLabel) els.imagesLabel.textContent = imagesOn ? '有图' : '无图';
+    }
     els.btnFontDown.disabled = settings.fontSize <= Shared.SETTING_LIMITS.minFont;
     els.btnFontUp.disabled = settings.fontSize >= Shared.SETTING_LIMITS.maxFont;
+  }
+
+  function toggleImages() {
+    settings.showImages = !settings.showImages;
+    applySettings();
+    persistSettings();
+    if (articleData) renderArticle(articleData);
+    showToast(settings.showImages ? '已显示图片' : '已隐藏图片');
+  }
+
+  function setFontFamily(id) {
+    const next = Shared.normalizeSettings(Object.assign({}, settings, { fontFamily: id })).fontFamily;
+    if (next === settings.fontFamily) return;
+    settings.fontFamily = next;
+    applySettings();
+    persistSettings();
+    showToast('已切换为 ' + Shared.fontLabel(next) + ' 字体');
+  }
+
+  function cycleFont() {
+    const list = Shared.FONTS;
+    let index = list.findIndex(function (f) { return f.id === settings.fontFamily; });
+    if (index < 0) index = 0;
+    const next = list[(index + 1) % list.length];
+    setFontFamily(next.id);
   }
 
   function cycleTheme() {
@@ -122,31 +179,91 @@
     const params = new URLSearchParams(location.search);
     const id = params.get('id');
     let record = null;
+    let meta = null;
+    let fromKb = false;
+    let recordId = '';
 
-    try {
-      let key = id ? 'article:' + id : '';
-      if (!key) {
-        const storedIndex = await chrome.storage.session.get('articleIndex');
-        const index = storedIndex && storedIndex.articleIndex;
-        if (Array.isArray(index) && index.length) key = 'article:' + index[0];
+    // 1. 优先从本地知识库读取（持久保存，刷新或重启浏览器后仍可直接打开）
+    if (id && kbStore) {
+      try {
+        const kbRecord = await kbStore.get(id);
+        if (isUsableRecord(kbRecord)) {
+          record = kbRecord;
+          fromKb = true;
+          recordId = id;
+          try {
+            meta = await kbStore.getMeta(id);
+          } catch (err) {
+            meta = null;
+          }
+        }
+      } catch (err) {
+        record = null;
       }
-      if (key) {
-        const stored = await chrome.storage.session.get(key);
-        record = stored ? stored[key] : null;
+    }
+
+    // 2. 没有指定 id 时，默认打开知识库最近保存的一篇
+    if (!record && !id && kbStore) {
+      try {
+        const list = await kbStore.list();
+        if (list.length) {
+          const latest = await kbStore.get(list[0].id);
+          if (isUsableRecord(latest)) {
+            record = latest;
+            fromKb = true;
+            recordId = list[0].id;
+            meta = list[0];
+          }
+        }
+      } catch (err) {
+        record = null;
       }
-    } catch (err) {
-      record = null;
+    }
+
+    // 3. 退回临时会话缓存（旧链接、知识库写入失败时的兜底）
+    if (!record) {
+      try {
+        let key = id ? 'article:' + id : '';
+        if (!key) {
+          const storedIndex = await chrome.storage.session.get('articleIndex');
+          const index = storedIndex && storedIndex.articleIndex;
+          if (Array.isArray(index) && index.length) key = 'article:' + index[0];
+        }
+        if (key) {
+          const stored = await chrome.storage.session.get(key);
+          record = stored ? stored[key] : null;
+          if (record) {
+            fromKb = false;
+            recordId = '';
+          }
+        }
+      } catch (err) {
+        record = null;
+      }
     }
 
     if (isUsableRecord(record)) {
       articleData = record;
+      articleSource = fromKb ? 'kb' : 'session';
+      articleKbMeta = fromKb ? meta : null;
+      articleKbId = fromKb ? recordId : '';
+      if (fromKb && articleKbId) {
+        try {
+          if (kbStore) kbStore.markRead(articleKbId).catch(function () { /* 忽略 */ });
+        } catch (err) {
+          /* 忽略 */
+        }
+      }
       renderArticle(record);
       return;
     }
     if (record && typeof record === 'object') {
       renderEmpty('提取结果中没有可显示的正文，请回到原文页面重新提取。', record);
     } else {
-      renderEmpty(id ? '文章缓存已失效（浏览器重启会清空临时缓存），请回到原文页面重新提取。' : '', null);
+      renderEmpty(
+        id ? '这篇文章不在本地知识库或临时缓存中，可能已被删除。请从知识库或原文页面重新打开。' : '',
+        null
+      );
     }
   }
 
@@ -282,6 +399,7 @@
     els.methodLabel.textContent = cleanStr(extraction.methodLabel) || '通用正文识别引擎';
     els.methodLabel.title = cleanStr(extraction.methodDetail);
     els.statsLine.textContent = Format.formatStats(article.stats).combined;
+    renderKbNote();
 
     const originalUrl = safeHttpUrl(article.canonicalUrl) || safeHttpUrl(article.url);
     [els.btnOriginal, els.btnOriginalFoot].forEach(function (a) {
@@ -295,6 +413,24 @@
     });
 
     updateProgress();
+  }
+
+  function renderKbNote() {
+    if (!els.kbNote) return;
+    if (articleSource === 'kb') {
+      const saved = articleKbMeta && articleKbMeta.savedAt
+        ? KB.formatRelativeTime(articleKbMeta.savedAt)
+        : '';
+      const fav = articleKbMeta && articleKbMeta.favorite ? ' · 已收藏' : '';
+      els.kbNote.hidden = false;
+      els.kbNote.textContent = '已保存在本地知识库' + (saved ? '（' + saved + '）' : '') + fav;
+    } else if (articleSource === 'session') {
+      els.kbNote.hidden = false;
+      els.kbNote.textContent = '临时缓存文章，尚未保存到本地知识库';
+    } else {
+      els.kbNote.hidden = true;
+      els.kbNote.textContent = '';
+    }
   }
 
   function renderBlocks(blocks, lang) {
@@ -517,11 +653,26 @@
     els.btnFontDown.addEventListener('click', function () { changeFont(-1); });
     els.btnFontUp.addEventListener('click', function () { changeFont(1); });
     els.btnWidth.addEventListener('click', cycleWidth);
+    if (els.fontSelect) {
+      els.fontSelect.addEventListener('change', function () {
+        setFontFamily(els.fontSelect.value);
+      });
+    }
+    if (els.btnImages) els.btnImages.addEventListener('click', toggleImages);
     els.btnCopy.addEventListener('click', handleCopy);
     els.btnCopyFoot.addEventListener('click', handleCopy);
     els.btnDownload.addEventListener('click', handleDownload);
     els.btnDownloadFoot.addEventListener('click', handleDownload);
     els.btnPrint.addEventListener('click', function () { window.print(); });
+    if (els.btnLibrary) {
+      els.btnLibrary.addEventListener('click', function () {
+        try {
+          chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html') });
+        } catch (err) {
+          /* 忽略 */
+        }
+      });
+    }
     els.btnTop.addEventListener('click', scrollToTop);
     els.heroImg.addEventListener('error', function () {
       if (els.heroImg.getAttribute('src')) {
@@ -545,6 +696,12 @@
       } else if (event.key === 'w' || event.key === 'W') {
         event.preventDefault();
         cycleWidth();
+      } else if (event.key === 'f' || event.key === 'F') {
+        event.preventDefault();
+        cycleFont();
+      } else if (event.key === 'i' || event.key === 'I') {
+        event.preventDefault();
+        toggleImages();
       } else if (event.key === '+' || event.key === '=') {
         event.preventDefault();
         changeFont(1);

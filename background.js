@@ -1,11 +1,15 @@
 /*
  * 阅页 · Service Worker
- * 负责：保存最近提取的文章（chrome.storage.session）并打开阅读视图；
+ * 负责：自动把提取结果保存到本地知识库（chrome.storage.local），
+ * 保存最近提取的文章（chrome.storage.session 兼容缓存）并打开阅读视图；
  * 以及右键菜单「用阅页提取本文正文」。
  */
 importScripts('lib/sites.js');
+importScripts('lib/kb.js');
 
 const Shared = self.NewsReaderShared;
+const KB = self.NewsReaderKB;
+const kbStore = KB.createKBStore();
 const ARTICLE_PREFIX = 'article:';
 const INDEX_KEY = 'articleIndex';
 const MENU_ID = 'yueye-extract';
@@ -17,7 +21,8 @@ function isValidArticle(article) {
     typeof article === 'object' &&
     typeof article.title === 'string' &&
     Array.isArray(article.blocks) &&
-    article.blocks.length > 0
+    article.blocks.length > 0 &&
+    article.ok !== false
   );
 }
 
@@ -25,25 +30,44 @@ async function openReader(article) {
   if (!isValidArticle(article)) {
     throw new Error('提取结果为空，无法打开阅读视图');
   }
-  const id = Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 8);
+
+  // 每次识别成功后自动保存到本地知识库；同一篇文章（相同链接）会更新原条目
+  let saved = null;
+  let saveError = '';
+  try {
+    saved = await kbStore.save(article);
+  } catch (err) {
+    saveError = String((err && err.message) || err);
+  }
+
+  // 同时保留最近文章的会话缓存，作为知识库写入失败时的兜底与兼容
+  const sessionId = Date.now().toString(36) + '-' + crypto.randomUUID().slice(0, 8);
   const stored = await chrome.storage.session.get(INDEX_KEY);
   let index = Array.isArray(stored[INDEX_KEY]) ? stored[INDEX_KEY] : [];
-  index = [id].concat(index.filter(function (item) { return item !== id; }));
+  index = [sessionId].concat(index.filter(function (item) { return item !== sessionId; }));
   const evicted = index.slice(MAX_ARTICLES);
   index = index.slice(0, MAX_ARTICLES);
 
   const payload = {};
-  payload[ARTICLE_PREFIX + id] = article;
+  payload[ARTICLE_PREFIX + sessionId] = article;
   payload[INDEX_KEY] = index;
   await chrome.storage.session.set(payload);
   if (evicted.length) {
     await chrome.storage.session.remove(evicted.map(function (item) { return ARTICLE_PREFIX + item; }));
   }
 
+  const readerId = saved ? saved.id : sessionId;
   await chrome.tabs.create({
-    url: chrome.runtime.getURL('reader/reader.html') + '?id=' + encodeURIComponent(id)
+    url: chrome.runtime.getURL('reader/reader.html') + '?id=' + encodeURIComponent(readerId)
   });
-  return id;
+  return {
+    id: readerId,
+    sessionId: sessionId,
+    kbId: saved ? saved.id : '',
+    saved: !!saved,
+    created: !!(saved && saved.created),
+    saveError: saveError
+  };
 }
 
 /** 在页面内显示一条轻量提示（失败时静默忽略）。 */
@@ -114,12 +138,43 @@ chrome.contextMenus.onClicked.addListener(async function (info, tab) {
 
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (!message || typeof message !== 'object') return undefined;
+
   if (message.type === 'OPEN_READER') {
     openReader(message.article)
-      .then(function (id) { sendResponse({ ok: true, id: id }); })
+      .then(function (result) {
+        sendResponse({
+          ok: true,
+          id: result.id,
+          kbId: result.kbId,
+          saved: result.saved,
+          created: result.created,
+          saveError: result.saveError
+        });
+      })
       .catch(function (err) { sendResponse({ ok: false, error: String((err && err.message) || err) }); });
     return true;
   }
+
+  if (message.type === 'SAVE_TO_KB') {
+    kbStore.save(message.article)
+      .then(function (result) {
+        sendResponse({
+          ok: true,
+          id: result.id,
+          created: result.created,
+          meta: result.meta
+        });
+      })
+      .catch(function (err) {
+        sendResponse({
+          ok: false,
+          code: (err && err.code) || 'STORAGE_ERROR',
+          error: String((err && err.message) || err)
+        });
+      });
+    return true;
+  }
+
   return undefined;
 });
 
@@ -127,5 +182,6 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 self.__yueye = {
   openReader: openReader,
   isValidArticle: isValidArticle,
+  kb: kbStore,
   shared: Shared
 };

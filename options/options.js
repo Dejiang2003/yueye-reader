@@ -17,10 +17,11 @@
   async function init() {
     [
       'fontSize', 'fontSizeOut', 'showImages', 'customRules', 'ruleFeedback', 'builtinSummary', 'siteGrid',
-      'preview', 'previewPhoto', 'savebar', 'saveStateText', 'btnSave', 'btnReset', 'toast'
+      'preview', 'previewPhoto', 'savebar', 'saveStateText', 'btnSave', 'btnReset', 'toast', 'btnOpenKb'
     ].forEach(function (id) { els[id] = document.getElementById(id); });
     els.themeInputs = Array.from(document.querySelectorAll('input[name="theme"]'));
     els.widthInputs = Array.from(document.querySelectorAll('input[name="lineWidth"]'));
+    els.fontInputs = Array.from(document.querySelectorAll('input[name="fontFamily"]'));
 
     buildSiteGrid();
     bindEvents();
@@ -82,6 +83,7 @@
     const settings = Shared.normalizeSettings(state.settings);
     els.themeInputs.forEach(function (input) { input.checked = input.value === settings.theme; });
     els.widthInputs.forEach(function (input) { input.checked = input.value === settings.lineWidth; });
+    els.fontInputs.forEach(function (input) { input.checked = input.value === settings.fontFamily; });
     els.fontSize.value = String(settings.fontSize);
     els.showImages.checked = settings.showImages;
     els.customRules.value = state.customRules || '';
@@ -90,12 +92,14 @@
   function readForm() {
     const themeInput = els.themeInputs.find(function (input) { return input.checked; });
     const widthInput = els.widthInputs.find(function (input) { return input.checked; });
+    const fontInput = els.fontInputs.find(function (input) { return input.checked; });
     return {
       settings: Shared.normalizeSettings({
         theme: themeInput ? themeInput.value : Shared.DEFAULT_SETTINGS.theme,
         fontSize: Number(els.fontSize.value),
         lineWidth: widthInput ? widthInput.value : Shared.DEFAULT_SETTINGS.lineWidth,
-        showImages: els.showImages.checked
+        showImages: els.showImages.checked,
+        fontFamily: fontInput ? fontInput.value : Shared.DEFAULT_SETTINGS.fontFamily
       }),
       customRules: els.customRules.value.replace(/\r\n?/g, '\n')
     };
@@ -149,6 +153,7 @@
     els.preview.dataset.theme = settings.theme;
     els.preview.dataset.width = settings.lineWidth;
     els.preview.style.setProperty('--p-font-size', Math.round(settings.fontSize * 0.8) + 'px');
+    els.preview.style.setProperty('--p-font-family', Shared.fontStack(settings.fontFamily));
     els.fontSizeOut.textContent = settings.fontSize + ' px';
     els.previewPhoto.hidden = !settings.showImages;
   }
@@ -236,11 +241,19 @@
   function bindEvents() {
     els.themeInputs.forEach(function (input) { input.addEventListener('change', onFormChanged); });
     els.widthInputs.forEach(function (input) { input.addEventListener('change', onFormChanged); });
+    els.fontInputs.forEach(function (input) { input.addEventListener('change', onFormChanged); });
     els.fontSize.addEventListener('input', onFormChanged);
     els.showImages.addEventListener('change', onFormChanged);
     els.customRules.addEventListener('input', onFormChanged);
     els.btnSave.addEventListener('click', function () { save(); });
     els.btnReset.addEventListener('click', function () { resetDefaults(); });
+    els.btnOpenKb.addEventListener('click', function () {
+      try {
+        chrome.tabs.create({ url: chrome.runtime.getURL('library/library.html') });
+      } catch (err) {
+        /* 忽略 */
+      }
+    });
 
     document.addEventListener('keydown', function (event) {
       if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 's') {

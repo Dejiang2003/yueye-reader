@@ -35,6 +35,18 @@
           </svg>
           <span class="tool-label" id="widthLabel">标准</span>
         </button>
+        <label class="tool font-picker" title="切换阅读字体 (F)">
+          <span class="font-picker-icon" aria-hidden="true">Aa</span>
+          <select id="fontSelect" class="font-select" aria-label="切换阅读字体"></select>
+        </label>
+        <button class="tool" id="btnImages" type="button" title="隐藏图片 (I)" aria-label="切换显示图片" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="14" rx="2.2"></rect>
+            <circle cx="8.6" cy="10" r="1.4"></circle>
+            <path d="m4.5 16.5 4.6-4.4 3.2 3 2.4-2.2 4.8 4.1"></path>
+          </svg>
+          <span class="tool-label" id="imagesLabel">有图</span>
+        </button>
         <span class="tool-divider" aria-hidden="true"></span>
         <button class="tool" id="btnCopy" type="button" title="复制 Markdown 全文">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -68,6 +80,13 @@
           </svg>
           <span class="tool-label">原文</span>
         </a>
+        <button class="tool tool-library" id="btnLibrary" type="button" title="打开本地知识库">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h4.5A1.5 1.5 0 0 1 12 5.5V20a1.5 1.5 0 0 0-1.5-1.5H6a1.5 1.5 0 0 1-1.5-1.5V5.5Z"></path>
+            <path d="M19.5 5.5A1.5 1.5 0 0 0 18 4h-4.5A1.5 1.5 0 0 0 12 5.5V20a1.5 1.5 0 0 1 1.5-1.5H18a1.5 1.5 0 0 0 1.5-1.5V5.5Z"></path>
+          </svg>
+          <span class="tool-label">知识库</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -118,6 +137,7 @@
 
       <footer class="article-foot">
         <p class="extract-note">由 <strong id="methodLabel">通用正文识别引擎</strong> 提取 · <span id="statsLine"></span></p>
+        <p class="kb-note" id="kbNote" hidden></p>
         <p class="disclaimer">内容来自原网页已下发到浏览器的数据，仅供个人阅读。如果喜欢这篇文章，请订阅并支持原媒体。</p>
         <div class="foot-actions">
           <button class="ghost-btn" id="btnCopyFoot" type="button">
@@ -171,6 +191,7 @@
 
   <script src="../lib/sites.js"></script>
   <script src="../lib/format.js"></script>
+  <script src="../lib/kb.js"></script>
   <script src="reader.js"></script>
 </body>
 </html>

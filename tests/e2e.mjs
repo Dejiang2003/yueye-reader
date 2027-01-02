@@ -4,6 +4,7 @@
  *   A. 提取引擎（经济学人、南华早报、JSON-LD、通用 DOM、Next.js flight、硬付费墙、无正文、自定义规则）
  *   B. 真实弹窗 → 阅读视图 / 展开页面 / 复制正文 / 提示条跳转
  *   C. 设置页交互、持久化、恢复默认，以及设置对弹窗与阅读视图的影响
+ *   D. 本地知识库：自动保存、去重、持久加载、管理页（搜索/筛选/收藏/标签笔记/排序/批量/导出导入/清空/清理）、弹窗历史文章
  *
  * 用法：node tests/e2e.mjs
  * 依赖：Node 22+（内置 WebSocket / fetch）与本机 Edge 或 Chrome；
@@ -51,7 +52,8 @@ async function startServer() {
     '/economist-walled': ['text/html; charset=utf-8', Fixtures.ECONOMIST_WALLED_STATE_HTML],
     '/economist-full': ['text/html; charset=utf-8', Fixtures.ECONOMIST_FULL_STATE_HTML],
     '/scmp-state': ['text/html; charset=utf-8', Fixtures.SCMP_STATE_HTML],
-    '/scmp-dom-only': ['text/html; charset=utf-8', Fixtures.SCMP_DOM_ONLY_HTML]
+    '/scmp-dom-only': ['text/html; charset=utf-8', Fixtures.SCMP_DOM_ONLY_HTML],
+    '/cgtn': ['text/html; charset=utf-8', Fixtures.CGTN_HTML]
   };
   const server = https.createServer(
     {
@@ -352,7 +354,7 @@ async function launchBrowser(debugPort, dir) {
     '--hide-scrollbars',
     '--no-proxy-server',
     '--ignore-certificate-errors',
-    '--host-resolver-rules=MAP www.economist.com 127.0.0.1, MAP www.scmp.com 127.0.0.1',
+    '--host-resolver-rules=MAP www.economist.com 127.0.0.1, MAP www.scmp.com 127.0.0.1, MAP www.cgtn.com 127.0.0.1',
     `--disable-extensions-except=${extensionDir}`,
     `--load-extension=${extensionDir}`,
     `--user-data-dir=${dir}`,
@@ -521,7 +523,15 @@ async function tryCaptureScreenshot(page, fileName, options) {
 }
 
 async function setColorScheme(page, value) {
-  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+  try {
+    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+  } catch (err) {
+    // 弹窗可能在截图前被无头浏览器自动收起；后续流程会重新打开弹窗
+    const message = String((err && err.message) || err);
+    if (!/Session with given id not found|No session with given id|Target closed|Inspected target navigated or closed/i.test(message)) {
+      throw err;
+    }
+  }
   await sleep(150);
 }
 
@@ -689,6 +699,20 @@ async function clickAndAllowClose(page, selector) {
       throw err;
     }
   }
+}
+
+/** 自动接受页面后续的 confirm / alert 对话框，并记录最后一条消息。 */
+function autoAcceptDialogs(page) {
+  const state = { lastMessage: '' };
+  cdp.on(
+    'Page.javascriptDialogOpening',
+    (params) => {
+      state.lastMessage = params.message || '';
+      cdp.send('Page.handleJavaScriptDialog', { accept: true }, page.sessionId).catch(() => {});
+    },
+    page.sessionId
+  );
+  return state;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1120,6 +1144,36 @@ async function run() {
   assert.deepEqual(plainArticle.extraction.warnings, []);
   await closeTarget(plainPage.targetId);
 
+  step('A10 · CGTN 风格：无 article/main，正文在 #cmsMainContent（含图片与重复图注）');
+  const cgtnPage = await openPage(`https://www.cgtn.com:${port}/cgtn`, { label: 'cgtn-extract' });
+  await injectEngine(cgtnPage);
+  const cgtnArticle = await extractOn(cgtnPage);
+  info(summarize(cgtnArticle));
+  assert.equal(cgtnArticle.ok, true);
+  assert.equal(cgtnArticle.extraction.source, 'site-dom');
+  assert.equal(cgtnArticle.extraction.ruleId, 'cgtn');
+  assert.equal(cgtnArticle.extraction.methodLabel, '站点专属规则');
+  assert.equal(cgtnArticle.title, 'Open-source AI models gain ground in 2026');
+  assert.equal(cgtnArticle.siteName, 'CGTN');
+  assert.equal(cgtnArticle.section, 'Technology');
+  assert.equal(cgtnArticle.stats.paragraphs, 7);
+  const cgtnImages = cgtnArticle.blocks.filter((b) => b.type === 'image');
+  assert.equal(cgtnImages.length, 2, '两张正文图片都应保留');
+  assert.ok(cgtnImages[0].src.endsWith('/img/photo.png'));
+  assert.equal(cgtnImages[0].caption, 'A developer tests an open-source AI model at a lab in Beijing. /CFP');
+  assert.ok(cgtnImages[1].src.endsWith('/img/hero.png'));
+  assert.equal(cgtnImages[1].caption, 'Visitors try a robot dog at a technology expo in Shanghai. /Xinhua');
+  assert.ok(hasText(cgtnArticle, 'CGTN_P1'));
+  assert.ok(hasText(cgtnArticle, 'CGTN_P4'));
+  assert.ok(hasText(cgtnArticle, 'CGTN_P5'));
+  assert.ok(hasText(cgtnArticle, 'CGTN_P7'));
+  assert.ok(!hasText(cgtnArticle, 'CHINA NEWS'), '不应包含订阅推广');
+  assert.ok(!hasText(cgtnArticle, 'Keep up to date'), '不应包含订阅推广');
+  assert.ok(!hasText(cgtnArticle, 'RELATED_NOISE'), '不应包含相关推荐');
+  assert.ok(!hasText(cgtnArticle, 'All rights reserved'), '不应包含页脚版权');
+  assert.deepEqual(cgtnArticle.extraction.warnings, []);
+  await closeTarget(cgtnPage.targetId);
+
   /* ================================================================ */
   /* B. 真实弹窗与阅读视图                                             */
   /* ================================================================ */
@@ -1136,7 +1190,7 @@ async function run() {
   assert.ok((await popup.eval("document.getElementById('pageTitle').textContent")).includes('Why the world is rereading the news'));
   assert.equal(await popup.eval("document.getElementById('btnReader').disabled"), false);
   assert.equal(await popup.eval("document.getElementById('notice').hidden"), true);
-  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('16 个站点规则'));
+  assert.ok((await popup.eval("document.getElementById('footerText').textContent")).includes('19 个站点规则'));
   const popupFont = await popup.eval('getComputedStyle(document.body).fontFamily');
   assert.ok(/Georgia/.test(popupFont) && /Microsoft YaHei/.test(popupFont), `弹窗字体应包含 Georgia 与微软雅黑：${popupFont}`);
   await setColorScheme(popup, 'light');
@@ -1195,6 +1249,18 @@ async function run() {
   await clickIn(reader, '#btnTheme');
   await sleep(320);
   assert.equal(await reader.eval("document.documentElement.dataset.theme"), 'night');
+  const nightFontSelect = await reader.eval(`(() => {
+    const sel = document.getElementById('fontSelect');
+    const opt = sel.options[0];
+    return {
+      optionBg: getComputedStyle(opt).backgroundColor,
+      optionColor: getComputedStyle(opt).color,
+      selectBg: getComputedStyle(sel).backgroundColor
+    };
+  })()`);
+  info(`夜间主题字体下拉配色 => ${JSON.stringify(nightFontSelect)}`);
+  assert.equal(nightFontSelect.optionBg, 'rgb(21, 27, 36)', '夜间主题下字体下拉选项应为深色背景');
+  assert.equal(nightFontSelect.optionColor, 'rgb(229, 230, 226)', '夜间主题下字体下拉选项应为浅色文字');
   await reader.eval("document.getElementById('toast').classList.remove('is-visible'); true");
   await sleep(120);
   await captureScreenshot(reader, 'reader-night.png');
@@ -1202,7 +1268,10 @@ async function run() {
   await sleep(320);
   assert.equal(await reader.eval("document.documentElement.dataset.theme"), 'paper');
 
-  info('版心宽度：默认更宽，并可在 窄 / 标准 / 宽 之间循环切换');
+  info('版心宽度：默认更宽，并可在 窄 / 标准 / 宽 / 超宽 之间循环切换');
+  // 超宽版心（1500px）需要更宽的视口才能完整展示
+  await reader.send('Emulation.setDeviceMetricsOverride', { width: 1700, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await sleep(150);
   const widthMetrics = function () {
     return reader.eval(`(() => {
       const p = document.querySelector('#body > p:not(.drop-cap)') || document.querySelector('#body > p');
@@ -1226,8 +1295,18 @@ async function run() {
   info(`宽版心 => ${JSON.stringify(wideMetrics)}`);
   assert.equal(wideMetrics.width, 'wide');
   assert.equal(wideMetrics.label, '宽');
-  assert.ok(wideMetrics.sheet >= initialWidth.sheet + 130, '宽版心应明显更宽');
-  assert.ok(wideMetrics.text >= initialWidth.text + 130, '宽版心正文行宽应明显增加');
+  assert.ok(wideMetrics.sheet >= initialWidth.sheet + 150, '宽版心应明显更宽');
+  assert.ok(wideMetrics.text >= initialWidth.text + 150, '宽版心正文行宽应明显增加');
+  await reader.eval("document.getElementById('toast').classList.remove('is-visible'); true");
+  await clickIn(reader, '#btnWidth');
+  await sleep(180);
+  const ultraWideMetrics = await widthMetrics();
+  info(`超宽版心 => ${JSON.stringify(ultraWideMetrics)}`);
+  assert.equal(ultraWideMetrics.width, 'ultrawide');
+  assert.equal(ultraWideMetrics.label, '超宽');
+  assert.ok(ultraWideMetrics.sheet >= wideMetrics.sheet + 200, '超宽版心应比宽版心更宽');
+  assert.ok(ultraWideMetrics.text >= wideMetrics.text + 200, '超宽版心正文行宽应明显增加');
+  assert.ok(ultraWideMetrics.sheet <= 1520, `超宽版心纸张宽度应约为 1500px，实际 ${ultraWideMetrics.sheet}`);
   await reader.eval("document.getElementById('toast').classList.remove('is-visible'); true");
   await clickIn(reader, '#btnWidth');
   await sleep(180);
@@ -1243,6 +1322,111 @@ async function run() {
   assert.equal(standardAgain.width, 'standard');
   assert.equal(standardAgain.label, '标准');
   assert.equal(await reader.eval("(async () => (await chrome.storage.sync.get('settings')).settings.lineWidth)()"), 'standard');
+  await reader.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await sleep(150);
+
+  info('阅读字体：10 种字体、下拉选择与 F 键循环切换');
+  const fontInfo = await reader.eval(`(() => {
+    const select = document.getElementById('fontSelect');
+    const labels = Array.from(select.options).map((o) => o.textContent);
+    return {
+      count: labels.length,
+      labels: labels,
+      value: select.value,
+      body: getComputedStyle(document.getElementById('body')).fontFamily,
+      title: getComputedStyle(document.getElementById('title')).fontFamily
+    };
+  })()`);
+  info(`可选字体：${fontInfo.labels.join(' / ')}`);
+  assert.equal(fontInfo.count, 10);
+  for (const required of ['Calibri', 'Georgia', 'Helvetica', 'Times New Roman', 'Arial']) {
+    assert.ok(fontInfo.labels.includes(required), `缺少必备字体：${required}`);
+  }
+  assert.equal(fontInfo.value, 'georgia');
+  assert.ok(/Georgia/.test(fontInfo.body) && /Microsoft YaHei/.test(fontInfo.body));
+  assert.ok(/Georgia/.test(fontInfo.title));
+
+  await reader.eval(`(() => {
+    const sel = document.getElementById('fontSelect');
+    sel.value = 'times-new-roman';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(160);
+  const timesFonts = await reader.eval(`({
+    body: getComputedStyle(document.getElementById('body')).fontFamily,
+    title: getComputedStyle(document.getElementById('title')).fontFamily,
+    heading: getComputedStyle(document.querySelector('#body h2')).fontFamily,
+    select: document.getElementById('fontSelect').value
+  })`);
+  assert.equal(timesFonts.select, 'times-new-roman');
+  assert.ok(/Times New Roman/.test(timesFonts.body) && /Microsoft YaHei/.test(timesFonts.body));
+  assert.ok(/Times New Roman/.test(timesFonts.title), '标题应使用所选字体');
+  assert.ok(/Times New Roman/.test(timesFonts.heading), '小标题应使用所选字体');
+  assert.equal(await reader.eval("(async () => (await chrome.storage.sync.get('settings')).settings.fontFamily)()"), 'times-new-roman');
+
+  await reader.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true })); true");
+  await sleep(160);
+  assert.equal(await reader.eval("document.getElementById('fontSelect').value"), 'arial');
+  assert.ok(/Arial/.test(await reader.eval("getComputedStyle(document.getElementById('body')).fontFamily")));
+  assert.equal(await reader.eval("(async () => (await chrome.storage.sync.get('settings')).settings.fontFamily)()"), 'arial');
+
+  await reader.eval(`(() => {
+    const sel = document.getElementById('fontSelect');
+    sel.value = 'georgia';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await sleep(160);
+  assert.equal(await reader.eval("(async () => (await chrome.storage.sync.get('settings')).settings.fontFamily)()"), 'georgia');
+  assert.ok(/Georgia/.test(await reader.eval("getComputedStyle(document.getElementById('body')).fontFamily")));
+
+  info('显示 / 隐藏图片：顶栏开关与 I 键');
+  const imagesInitial = await reader.eval(`(() => ({
+    pressed: document.getElementById('btnImages').getAttribute('aria-pressed'),
+    label: document.getElementById('imagesLabel').textContent,
+    heroHidden: document.getElementById('hero').hidden,
+    figures: document.querySelectorAll('#body figure').length
+  }))()`);
+  assert.equal(imagesInitial.pressed, 'true');
+  assert.equal(imagesInitial.label, '有图');
+  assert.equal(imagesInitial.heroHidden, false);
+  assert.ok(imagesInitial.figures >= 1, '默认应显示正文配图');
+  await clickIn(reader, '#btnImages');
+  await sleep(160);
+  const imagesOff = await reader.eval(`(() => ({
+    pressed: document.getElementById('btnImages').getAttribute('aria-pressed'),
+    label: document.getElementById('imagesLabel').textContent,
+    heroHidden: document.getElementById('hero').hidden,
+    figures: document.querySelectorAll('#body figure').length,
+    hasOffClass: document.getElementById('btnImages').classList.contains('is-off'),
+    toast: document.getElementById('toast').textContent
+  }))()`);
+  assert.equal(imagesOff.pressed, 'false');
+  assert.equal(imagesOff.label, '无图');
+  assert.equal(imagesOff.heroHidden, true, '隐藏图片后封面图应隐藏');
+  assert.equal(imagesOff.figures, 0, '隐藏图片后正文配图应全部移除');
+  assert.equal(imagesOff.hasOffClass, true);
+  assert.ok(imagesOff.toast.includes('已隐藏图片'));
+  assert.equal(await reader.eval("(async () => (await chrome.storage.sync.get('settings')).settings.showImages)()"), false);
+
+  await reader.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', bubbles: true })); true");
+  await sleep(160);
+  const imagesOn = await reader.eval(`(() => ({
+    pressed: document.getElementById('btnImages').getAttribute('aria-pressed'),
+    label: document.getElementById('imagesLabel').textContent,
+    heroHidden: document.getElementById('hero').hidden,
+    figures: document.querySelectorAll('#body figure').length,
+    heroSrc: document.getElementById('heroImg').getAttribute('src'),
+    toast: document.getElementById('toast').textContent
+  }))()`);
+  assert.equal(imagesOn.pressed, 'true');
+  assert.equal(imagesOn.label, '有图');
+  assert.equal(imagesOn.heroHidden, false, '重新显示图片后封面图应恢复');
+  assert.equal(imagesOn.figures, imagesInitial.figures, '重新显示图片后正文配图应恢复');
+  assert.ok(/\/img\/hero\.png$/.test(imagesOn.heroSrc || ''));
+  assert.ok(imagesOn.toast.includes('已显示图片'));
+  assert.equal(await reader.eval("(async () => (await chrome.storage.sync.get('settings')).settings.showImages)()"), true);
 
   await clickIn(reader, '#btnFontUp');
   await sleep(260);
@@ -1298,6 +1482,8 @@ async function run() {
   assert.equal(await reader.eval("document.documentElement.style.getPropertyValue('--font-size')"), '19px');
   await reader.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true })); true");
   assert.equal(await reader.eval("document.documentElement.dataset.width"), 'wide');
+  await reader.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true })); true");
+  assert.equal(await reader.eval("document.documentElement.dataset.width"), 'ultrawide');
   await reader.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true })); true");
   assert.equal(await reader.eval("document.documentElement.dataset.width"), 'narrow');
   await reader.eval("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true })); true");
@@ -1432,7 +1618,7 @@ async function run() {
   step('C1 · 设置页：初始状态、实时预览与截图');
   const options = await openPage(`chrome-extension://${extensionId}/options/options.html`, { label: 'options', width: 1280, height: 1000 });
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 16 && document.getElementById('builtinSummary').textContent.includes('16 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 19 && document.getElementById('builtinSummary').textContent.includes('19 个') && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页初始化',
     { timeout: 8000 }
   );
@@ -1443,6 +1629,15 @@ async function run() {
   assert.equal(await options.eval("document.getElementById('customRules').value"), '');
   assert.equal(await options.eval("document.getElementById('preview').dataset.theme"), 'paper');
   assert.equal(await options.eval("document.getElementById('ruleFeedback').textContent"), '未添加自定义规则，将使用内置规则与通用识别引擎。');
+  assert.equal(await options.eval("document.querySelectorAll('input[name=lineWidth]').length"), 4);
+  assert.equal(await options.eval("document.querySelector('input[name=lineWidth][value=ultrawide]').nextElementSibling.textContent"), '超宽');
+  assert.equal(await options.eval("document.querySelectorAll('input[name=fontFamily]').length"), 10);
+  assert.equal(await options.eval("document.querySelector('input[name=fontFamily]:checked').value"), 'georgia');
+  const optionFontLabels = await options.eval("Array.from(document.querySelectorAll('input[name=fontFamily]')).map((input) => input.nextElementSibling.textContent)");
+  for (const required of ['Calibri', 'Georgia', 'Helvetica', 'Times New Roman', 'Arial']) {
+    assert.ok(optionFontLabels.includes(required), `设置页缺少字体：${required}`);
+  }
+  assert.ok(/Georgia/.test(await options.eval("document.getElementById('preview').style.getPropertyValue('--p-font-family')")));
   const optionsFonts = await options.eval(`({
     body: getComputedStyle(document.body).fontFamily,
     previewBody: getComputedStyle(document.querySelector('.preview-body')).fontFamily,
@@ -1470,8 +1665,14 @@ async function run() {
   assert.equal(await options.eval("document.getElementById('fontSizeOut').textContent"), '22 px');
   assert.equal(await options.eval("document.getElementById('preview').style.getPropertyValue('--p-font-size')"), '18px');
 
+  await options.eval("(() => { document.querySelector('input[name=lineWidth][value=ultrawide]').click(); return true; })()");
+  assert.equal(await options.eval("document.getElementById('preview').dataset.width"), 'ultrawide');
   await options.eval("(() => { document.querySelector('input[name=lineWidth][value=wide]').click(); return true; })()");
   assert.equal(await options.eval("document.getElementById('preview').dataset.width"), 'wide');
+
+  await options.eval("(() => { document.querySelector('input[name=fontFamily][value=calibri]').click(); return true; })()");
+  assert.ok(/Calibri/.test(await options.eval("document.getElementById('preview').style.getPropertyValue('--p-font-family')")));
+  assert.equal(await options.eval("getComputedStyle(document.querySelector('.preview-body')).fontFamily").then((v) => /Calibri/.test(v)), true);
 
   await options.eval("(() => { document.getElementById('showImages').click(); return true; })()");
   assert.equal(await options.eval("document.getElementById('previewPhoto').hidden"), true);
@@ -1513,7 +1714,7 @@ async function run() {
   assert.equal(await options.eval("document.getElementById('saveStateText').textContent"), '所有更改已保存');
   stored = await swEval('chrome.storage.sync.get(null)');
   info(`已保存设置 => ${JSON.stringify(stored)}`);
-  assert.deepEqual(stored.settings, { theme: 'sepia', fontSize: 22, lineWidth: 'wide', showImages: false });
+  assert.deepEqual(stored.settings, { theme: 'sepia', fontSize: 22, lineWidth: 'wide', showImages: false, fontFamily: 'calibri' });
   assert.equal(stored.customRules, 'example.com | .story-body, .post-content\n127.0.0.1 | .my-custom-body\n');
 
   info('刷新设置页，验证持久化');
@@ -1521,12 +1722,14 @@ async function run() {
   await options.send('Page.reload');
   await reloaded;
   await waitForCondition(
-    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 16 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
+    () => options.eval("document.querySelectorAll('#siteGrid .site-item').length === 19 && document.getElementById('saveStateText').textContent === '所有更改已保存'"),
     '设置页重新加载'
   );
   assert.equal(await options.eval("document.querySelector('input[name=theme]:checked').value"), 'sepia');
   assert.equal(await options.eval("document.getElementById('fontSize').value"), '22');
   assert.equal(await options.eval("document.querySelector('input[name=lineWidth]:checked').value"), 'wide');
+  assert.equal(await options.eval("document.querySelector('input[name=fontFamily]:checked').value"), 'calibri');
+  assert.ok(/Calibri/.test(await options.eval("document.getElementById('preview').style.getPropertyValue('--p-font-family')")));
   assert.equal(await options.eval("document.getElementById('showImages').checked"), false);
   assert.equal(await options.eval("document.getElementById('customRules').value"), 'example.com | .story-body, .post-content\n127.0.0.1 | .my-custom-body\n');
   assert.equal(await options.eval("document.getElementById('preview').dataset.theme"), 'sepia');
@@ -1546,8 +1749,18 @@ async function run() {
   assert.equal(await customReader.eval("document.documentElement.dataset.theme"), 'sepia');
   assert.equal(await customReader.eval("document.documentElement.dataset.width"), 'wide');
   assert.equal(await customReader.eval("document.documentElement.style.getPropertyValue('--font-size')"), '22px');
+  const customFonts = await customReader.eval(`({
+    body: getComputedStyle(document.getElementById('body')).fontFamily,
+    title: getComputedStyle(document.getElementById('title')).fontFamily,
+    select: document.getElementById('fontSelect').value
+  })`);
+  assert.equal(customFonts.select, 'calibri');
+  assert.ok(/Calibri/.test(customFonts.body) && /Microsoft YaHei/.test(customFonts.body), `阅读视图正文字体应使用已保存的 Calibri：${customFonts.body}`);
+  assert.ok(/Calibri/.test(customFonts.title), `阅读视图标题字体应使用已保存的 Calibri：${customFonts.title}`);
   assert.equal(await customReader.eval("document.getElementById('hero').hidden"), true, '关闭显示图片后不应展示封面图');
   assert.equal(await customReader.eval("document.querySelectorAll('#body figure').length"), 0);
+  assert.equal(await customReader.eval("document.getElementById('btnImages').getAttribute('aria-pressed')"), 'false');
+  assert.equal(await customReader.eval("document.getElementById('imagesLabel').textContent"), '无图');
   assert.ok((await customReader.eval("document.getElementById('body').textContent")).includes('In a basement two streets behind the station'));
   assert.equal(await customReader.eval("document.getElementById('body').textContent.includes('reading survey was conducted')"), false);
   assert.equal(await customReader.eval("document.querySelectorAll('#body > p').length"), 5);
@@ -1577,14 +1790,519 @@ async function run() {
   assert.equal(await options.eval("document.querySelector('input[name=theme]:checked').value"), 'paper');
   assert.equal(await options.eval("document.getElementById('fontSize').value"), '19');
   assert.equal(await options.eval("document.querySelector('input[name=lineWidth]:checked').value"), 'standard');
+  assert.equal(await options.eval("document.querySelector('input[name=fontFamily]:checked').value"), 'georgia');
+  assert.ok(/Georgia/.test(await options.eval("document.getElementById('preview').style.getPropertyValue('--p-font-family')")));
   assert.equal(await options.eval("document.getElementById('showImages').checked"), true);
   assert.equal(await options.eval("document.getElementById('customRules').value"), '');
   assert.equal(await options.eval("document.getElementById('preview').dataset.theme"), 'paper');
   assert.equal(await options.eval("document.getElementById('saveStateText').textContent"), '所有更改已保存');
   stored = await swEval('chrome.storage.sync.get(null)');
-  assert.deepEqual(stored.settings, { theme: 'paper', fontSize: 19, lineWidth: 'standard', showImages: true });
+  assert.deepEqual(stored.settings, { theme: 'paper', fontSize: 19, lineWidth: 'standard', showImages: true, fontFamily: 'georgia' });
   assert.equal(stored.customRules || '', '');
   await closeTarget(options.targetId);
+
+  /* ================================================================ */
+  /* D. 本地知识库                                                     */
+  /* ================================================================ */
+
+  step('D1 · 自动保存：每次识别后的文章都进入本地知识库');
+  let kbIndex = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  info(`知识库条目：${kbIndex.length} 篇 => ${kbIndex.map((m) => m.title).join(' | ')}`);
+  assert.equal(kbIndex.length, 5, 'B1–B4 与 C3 识别过的 5 篇文章应自动保存');
+  const kbTitles = kbIndex.map((m) => m.title);
+  assert.ok(kbTitles.includes('Why the world is rereading the news'));
+  assert.ok(kbTitles.includes('The quiet economics of reading'));
+  assert.ok(kbTitles.includes('A hard paywall, in plain sight'));
+  assert.ok(kbTitles.includes('The archive that keeps its own time'));
+  const jsonldMeta = kbIndex.find((m) => m.title === 'The quiet economics of reading');
+  assert.equal(jsonldMeta.favorite, false);
+  assert.deepEqual(jsonldMeta.tags, []);
+  assert.ok(jsonldMeta.savedAt > 0);
+  assert.ok(jsonldMeta.excerpt.includes('Every morning'));
+  assert.ok(jsonldMeta.stats.words > 100);
+  const jsonldRecord = await swEval(
+    `chrome.storage.local.get('kbArticle:' + ${JSON.stringify(jsonldMeta.id)}).then((r) => r['kbArticle:' + ${JSON.stringify(jsonldMeta.id)}])`
+  );
+  assert.equal(jsonldRecord.title, 'The quiet economics of reading');
+  assert.ok(Array.isArray(jsonldRecord.blocks) && jsonldRecord.blocks.length >= 7);
+
+  info('同一链接再次保存应更新原条目而不是重复新增');
+  const dedupe = await swEval(`(async () => {
+    const stored = await chrome.storage.local.get('kbIndex');
+    const index = stored.kbIndex || [];
+    const target = index.find((m) => m.title === 'The quiet economics of reading');
+    const record = (await chrome.storage.local.get('kbArticle:' + target.id))['kbArticle:' + target.id];
+    const result = await self.__yueye.kb.save(record);
+    const after = (await chrome.storage.local.get('kbIndex')).kbIndex || [];
+    return { id: result.id, created: result.created, sameId: result.id === target.id, before: index.length, after: after.length };
+  })()`);
+  info(`去重结果 => ${JSON.stringify(dedupe)}`);
+  assert.equal(dedupe.created, false);
+  assert.equal(dedupe.sameId, true);
+  assert.equal(dedupe.before, 5);
+  assert.equal(dedupe.after, 5);
+
+  step('D2 · 阅读视图：清空临时缓存后仍从知识库打开，刷新页面不丢文章');
+  await swEval('chrome.storage.session.clear().then(() => true)');
+  const economistMeta = kbIndex.find((m) => m.title === 'Why the world is rereading the news');
+  const readerFromKb = await openPage(
+    `chrome-extension://${extensionId}/reader/reader.html?id=${encodeURIComponent(economistMeta.id)}`,
+    { label: 'reader-kb', width: 1280, height: 1000 }
+  );
+  await waitForCondition(
+    () => readerFromKb.eval(`(() => {
+      const article = document.getElementById('article');
+      const body = document.getElementById('body');
+      return !!article && !article.hidden && !!body && body.children.length > 0;
+    })()`),
+    '知识库文章渲染',
+    { timeout: 10000, interval: 100 }
+  );
+  assert.equal(await readerFromKb.eval("document.getElementById('title').textContent"), 'Why the world is rereading the news');
+  assert.ok((await readerFromKb.eval("document.getElementById('body').textContent")).includes('The hidden epilogue adds one more quiet observation'));
+  assert.equal(await readerFromKb.eval("document.getElementById('kbNote').hidden"), false);
+  assert.ok((await readerFromKb.eval("document.getElementById('kbNote').textContent")).includes('已保存在本地知识库'));
+  const readCountAfterOpen = await swEval(
+    `chrome.storage.local.get('kbIndex').then((r) => (r.kbIndex || []).find((m) => m.id === ${JSON.stringify(economistMeta.id)}).readCount)`
+  );
+  assert.equal(readCountAfterOpen, (economistMeta.readCount || 0) + 1, '从知识库打开文章应增加阅读次数');
+  const sessionEmpty = await swEval("chrome.storage.session.get('articleIndex').then((r) => r.articleIndex || [])");
+  assert.equal(sessionEmpty.length, 0, '临时会话缓存为空');
+
+  info('刷新阅读视图页面');
+  const readerReload = cdp.once('Page.loadEventFired', { sessionId: readerFromKb.sessionId, timeout: 20000 });
+  await readerFromKb.send('Page.reload');
+  await readerReload;
+  await waitForCondition(
+    () => readerFromKb.eval("!document.getElementById('article').hidden && document.getElementById('body').children.length > 0"),
+    '阅读视图刷新后从知识库恢复',
+    { timeout: 10000, interval: 100 }
+  );
+  assert.equal(await readerFromKb.eval("document.getElementById('title').textContent"), 'Why the world is rereading the news');
+  assert.ok((await readerFromKb.eval("document.getElementById('body').textContent")).includes('The reading room on Fleet Street opens before dawn'));
+
+  info('从阅读视图顶栏进入知识库管理页面');
+  const beforeLibrary = new Set((await getTargets()).map((t) => t.targetId));
+  await clickIn(readerFromKb, '#btnLibrary');
+  const libraryTarget = await waitForCondition(
+    async () => {
+      const list = await getTargets();
+      return list.find((t) => !beforeLibrary.has(t.targetId) && t.url && t.url.includes('/library/library.html'));
+    },
+    '知识库管理页面标签出现',
+    { timeout: 8000, interval: 150 }
+  );
+  const library = await attachExistingPage(libraryTarget.targetId, 'library', { width: 1280, height: 1000 });
+  await waitForCondition(
+    () => library.eval("document.getElementById('statCount').textContent === '5' && document.querySelectorAll('#kbList .kb-card').length === 5"),
+    '知识库页面初始化',
+    { timeout: 8000, interval: 100 }
+  );
+  await closeTarget(readerFromKb.targetId);
+
+  step('D3 · 知识库管理页：概览、全文搜索、筛选、收藏、标签笔记与排序');
+  assert.equal(await library.eval("document.getElementById('statCount').textContent"), '5');
+  assert.equal(await library.eval("document.getElementById('statFavorites').textContent"), '0');
+  assert.equal(await library.eval("document.getElementById('statSites').textContent"), '2');
+  assert.ok(Number(await library.eval("document.getElementById('statReading').textContent")) > 0);
+  const usageText = await library.eval("document.getElementById('usageText').textContent");
+  info(`存储用量：${usageText}`);
+  assert.ok(/KB|MB|B/.test(usageText) && usageText.includes('/'));
+  assert.equal(await library.eval("document.getElementById('listSummary').textContent"), '显示 5 / 共 5 篇');
+  assert.equal(await library.eval("document.getElementById('sortSelect').value"), 'recent');
+  assert.ok((await library.eval("document.querySelector('#kbList .kb-title').textContent")) === 'The quiet economics of reading');
+
+  info('全文搜索：命中只出现在正文里的关键词');
+  await library.eval(`(() => {
+    const input = document.getElementById('searchInput');
+    input.value = 'held open';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 1"), '全文搜索命中 1 篇');
+  assert.equal(await library.eval("document.querySelector('#kbList .kb-title').textContent"), 'The quiet economics of reading');
+  await library.eval(`(() => {
+    const input = document.getElementById('searchInput');
+    input.value = 'zzz-no-such-keyword';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("!document.getElementById('emptyState').hidden && document.getElementById('emptyTitle').textContent === '没有符合条件的文章'"),
+    '搜索无结果空状态'
+  );
+  await library.eval(`(() => {
+    const input = document.getElementById('searchInput');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 5"), '清空搜索恢复列表');
+
+  info('按站点筛选');
+  await library.eval(`(() => {
+    const sel = document.getElementById('filterSite');
+    sel.value = '127.0.0.1';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 3"), '按站点筛选 3 篇');
+  await library.eval(`(() => {
+    const sel = document.getElementById('filterSite');
+    sel.value = 'all';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 5"), '清除站点筛选');
+
+  info('按最早保存排序');
+  await library.eval(`(() => {
+    const sel = document.getElementById('sortSelect');
+    sel.value = 'saved-asc';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("document.querySelector('#kbList .kb-title').textContent === 'Why the world is rereading the news'"),
+    '按最早保存排序'
+  );
+  await library.eval(`(() => {
+    const sel = document.getElementById('sortSelect');
+    sel.value = 'recent';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("document.querySelector('#kbList .kb-title').textContent === 'The quiet economics of reading'"),
+    '恢复最近保存排序'
+  );
+
+  info('收藏与只看收藏');
+  await library.eval(`(() => {
+    const card = Array.from(document.querySelectorAll('#kbList .kb-card'))
+      .find((item) => item.querySelector('.kb-title').textContent === 'The archive that keeps its own time');
+    if (!card) throw new Error('missing archive card');
+    card.querySelector('.kb-act-fav').click();
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.getElementById('statFavorites').textContent === '1'"), '收藏计数变为 1');
+  let kbNow = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  assert.equal(kbNow.find((m) => m.title === 'The archive that keeps its own time').favorite, true);
+  await library.eval(`(() => { document.getElementById('filterFav').click(); return true; })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 1"), '只看收藏筛选 1 篇');
+  await library.eval(`(() => { document.getElementById('filterFav').click(); return true; })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 5"), '取消只看收藏恢复 5 篇');
+
+  info('编辑标签与笔记');
+  await library.eval(`(() => {
+    const card = Array.from(document.querySelectorAll('#kbList .kb-card'))
+      .find((item) => item.querySelector('.kb-title').textContent === 'The archive that keeps its own time');
+    if (!card) throw new Error('missing archive card');
+    card.querySelector('.kb-act-edit').click();
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("!document.getElementById('modal').hidden"), '编辑弹窗出现');
+  assert.equal(await library.eval("document.getElementById('modalTitle').textContent"), '编辑标签与笔记');
+  assert.ok((await library.eval("document.getElementById('modalSub').textContent")).includes('The archive that keeps its own time'));
+  await library.eval(`(() => {
+    document.getElementById('modalTags').value = '长读, 测试';
+    document.getElementById('modalNote').value = '这是一条测试笔记';
+    document.getElementById('modalSave').click();
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("document.getElementById('modal').hidden && document.getElementById('toast').textContent.includes('已保存标签与笔记')"),
+    '标签与笔记保存成功'
+  );
+  await waitForCondition(
+    () => library.eval(`(() => {
+      const card = Array.from(document.querySelectorAll('#kbList .kb-card'))
+        .find((item) => item.querySelector('.kb-title').textContent === 'The archive that keeps its own time');
+      if (!card) return false;
+      const note = card.querySelector('.kb-note');
+      return !!note && note.textContent.includes('这是一条测试笔记') && card.querySelectorAll('.kb-chip').length === 2;
+    })()`),
+    '卡片显示标签与笔记'
+  );
+  kbNow = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  const tagged = kbNow.find((m) => m.title === 'The archive that keeps its own time');
+  assert.deepEqual(tagged.tags, ['长读', '测试']);
+  assert.equal(tagged.note, '这是一条测试笔记');
+
+  info('按标签筛选');
+  await library.eval(`(() => {
+    const sel = document.getElementById('filterTag');
+    sel.value = '长读';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 1"), '按标签筛选 1 篇');
+  await library.eval(`(() => {
+    const sel = document.getElementById('filterTag');
+    sel.value = 'all';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.querySelectorAll('#kbList .kb-card').length === 5"), '清除标签筛选');
+
+  await setColorScheme(library, 'light');
+  await tryCaptureScreenshot(library, 'library-light.png', { fullPage: true });
+  await setColorScheme(library, 'dark');
+  await tryCaptureScreenshot(library, 'library-dark.png', { fullPage: true });
+  await setColorScheme(library, 'light');
+
+  step('D4 · 知识库维护：导出备份、删除、批量操作、清空、导入恢复与清理无效数据');
+  const libraryDialog = autoAcceptDialogs(library);
+  const downloadsBefore = new Set(await readdir(DOWNLOADS));
+  await clickIn(library, '#btnExport');
+  const exportName = await waitForCondition(
+    async () => {
+      const files = await readdir(DOWNLOADS);
+      const hit = files.find((name) => name.startsWith('yueye-kb-') && name.endsWith('.json') && !downloadsBefore.has(name));
+      return hit || null;
+    },
+    '知识库备份文件下载完成',
+    { timeout: 8000, interval: 150 }
+  );
+  const exportPath = path.join(DOWNLOADS, exportName);
+  const exported = JSON.parse(await readFile(exportPath, 'utf8'));
+  info(`已导出：${exportName}（${exported.articles.length} 篇）`);
+  assert.equal(exported.format, 'yueye-kb');
+  assert.equal(exported.version, 1);
+  assert.equal(exported.articles.length, 5);
+  const exportedCustom = exported.articles.find((item) => item.meta.title === 'The archive that keeps its own time');
+  assert.equal(exportedCustom.meta.favorite, true);
+  assert.deepEqual(exportedCustom.meta.tags, ['长读', '测试']);
+  assert.equal(exportedCustom.meta.note, '这是一条测试笔记');
+  assert.ok(Array.isArray(exportedCustom.article.blocks) && exportedCustom.article.blocks.length > 0);
+
+  info('单篇删除');
+  const unlockMeta = exported.articles
+    .map((item) => item.meta)
+    .find((m) => m.title === 'Why the world is rereading the news' && String(m.url).includes('unlock=1'));
+  assert.ok(unlockMeta, '应能找到 ?unlock=1 的历史条目');
+  await library.eval(`(() => {
+    const card = document.querySelector('#kbList .kb-card[data-id="${unlockMeta.id}"]');
+    if (!card) throw new Error('missing kb card');
+    card.querySelector('.kb-act-danger').click();
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("document.getElementById('statCount').textContent === '4' && document.querySelectorAll('#kbList .kb-card').length === 4"),
+    '单篇删除后剩 4 篇'
+  );
+  assert.ok(libraryDialog.lastMessage.includes('确定删除'));
+  kbNow = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  assert.equal(kbNow.length, 4);
+  assert.ok(!kbNow.some((m) => m.id === unlockMeta.id));
+
+  info('批量选择、收藏与添加标签');
+  await library.eval(`(() => {
+    const checks = document.querySelectorAll('#kbList .kb-card .kb-check input');
+    checks[0].click();
+    checks[1].click();
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("document.getElementById('selectionCount').textContent === '已选 2 篇' && !document.getElementById('btnBatchDelete').disabled"),
+    '批量选择 2 篇'
+  );
+  assert.equal(await library.eval("document.getElementById('selectAll').indeterminate"), true);
+  await clickIn(library, '#btnBatchFav');
+  await waitForCondition(() => library.eval("document.getElementById('statFavorites').textContent === '2'"), '批量收藏后收藏数 2');
+  kbNow = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  assert.equal(kbNow.find((m) => m.title === 'The quiet economics of reading').favorite, true);
+  assert.equal(kbNow.find((m) => m.title === 'A hard paywall, in plain sight').favorite, false);
+  await waitForCondition(() => library.eval("!document.getElementById('btnBatchTag').disabled"), '批量标签按钮可用');
+  await clickIn(library, '#btnBatchTag');
+  await waitForCondition(
+    () => library.eval("!document.getElementById('modal').hidden && document.getElementById('modalTitle').textContent === '批量添加标签'"),
+    '批量标签弹窗出现'
+  );
+  assert.equal(await library.eval("document.getElementById('modalNoteField').hidden"), true);
+  await library.eval(`(() => {
+    document.getElementById('modalTags').value = '精选';
+    document.getElementById('modalSave').click();
+    return true;
+  })()`);
+  await waitForCondition(
+    () => library.eval("document.getElementById('modal').hidden && document.getElementById('toast').textContent.includes('已为 2 篇文章添加标签')"),
+    '批量标签保存'
+  );
+  kbNow = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  const customAfterBatch = kbNow.find((m) => m.title === 'The archive that keeps its own time');
+  assert.deepEqual(customAfterBatch.tags, ['长读', '测试', '精选']);
+  assert.deepEqual(kbNow.find((m) => m.title === 'The quiet economics of reading').tags, ['精选']);
+
+  info('批量删除所选');
+  await waitForCondition(() => library.eval("!document.getElementById('btnBatchDelete').disabled"), '批量删除按钮可用');
+  await clickIn(library, '#btnBatchDelete');
+  await waitForCondition(
+    () => library.eval("document.getElementById('statCount').textContent === '2' && document.querySelectorAll('#kbList .kb-card').length === 2"),
+    '批量删除后剩 2 篇'
+  );
+  assert.ok(libraryDialog.lastMessage.includes('所选的 2 篇'));
+  assert.equal(await library.eval("document.getElementById('selectionCount').textContent"), '已选 0 篇');
+
+  info('清空知识库');
+  await clickIn(library, '#btnClear');
+  await waitForCondition(
+    () => library.eval("document.getElementById('statCount').textContent === '0' && !document.getElementById('emptyState').hidden && document.querySelectorAll('#kbList .kb-card').length === 0"),
+    '清空知识库'
+  );
+  assert.ok(libraryDialog.lastMessage.includes('确定清空本地知识库'));
+  const clearedStorage = await swEval('chrome.storage.local.get(null)');
+  assert.equal((clearedStorage.kbIndex || []).length, 0);
+  assert.ok(!Object.keys(clearedStorage).some((key) => key.startsWith('kbArticle:')));
+
+  info('导入备份恢复知识库');
+  await cdp.send('DOM.enable', {}, library.sessionId);
+  const domDoc = await cdp.send('DOM.getDocument', {}, library.sessionId);
+  const fileNode = await cdp.send('DOM.querySelector', { nodeId: domDoc.root.nodeId, selector: '#importFile' }, library.sessionId);
+  assert.ok(fileNode.nodeId);
+  await cdp.send('DOM.setFileInputFiles', { nodeId: fileNode.nodeId, files: [exportPath] }, library.sessionId);
+  await waitForCondition(
+    () => library.eval("document.getElementById('statCount').textContent === '5' && document.querySelectorAll('#kbList .kb-card').length === 5"),
+    '导入备份恢复 5 篇',
+    { timeout: 10000 }
+  );
+  const importToast = await library.eval("document.getElementById('toast').textContent");
+  info(`导入结果：${importToast}`);
+  assert.ok(importToast.includes('导入完成：新增 5 篇'), importToast);
+  kbNow = await swEval("chrome.storage.local.get('kbIndex').then((r) => r.kbIndex || [])");
+  const restoredCustom = kbNow.find((m) => m.title === 'The archive that keeps its own time');
+  assert.equal(restoredCustom.favorite, true);
+  assert.deepEqual(restoredCustom.tags, ['长读', '测试']);
+  assert.equal(restoredCustom.note, '这是一条测试笔记');
+  const restoredHard = kbNow.find((m) => m.title === 'A hard paywall, in plain sight');
+  assert.equal(restoredHard.favorite, false, '备份中的收藏状态应被恢复');
+  assert.deepEqual(restoredHard.tags, []);
+
+  info('清理无效数据（孤立正文与失效索引）');
+  await swEval(`(async () => {
+    const stored = await chrome.storage.local.get('kbIndex');
+    const index = stored.kbIndex || [];
+    index.push({ id: 'kb-ghost-0001', title: '失效条目', savedAt: Date.now(), updatedAt: Date.now() });
+    await chrome.storage.local.set({ kbIndex: index, 'kbArticle:kb-orphan-9999': { title: '孤立正文', blocks: [] } });
+    return true;
+  })()`);
+  await waitForCondition(() => library.eval("document.getElementById('statCount').textContent === '6'"), '损坏数据出现在列表中');
+  await clickIn(library, '#btnRepair');
+  await waitForCondition(
+    () => library.eval("document.getElementById('statCount').textContent === '5' && document.getElementById('toast').textContent.includes('已清理')"),
+    '清理无效数据完成',
+    { timeout: 8000 }
+  );
+  const repairToast = await library.eval("document.getElementById('toast').textContent");
+  info(`清理结果：${repairToast}`);
+  assert.ok(repairToast.includes('1 条孤立正文') && repairToast.includes('1 条失效索引'));
+  const rawAfterRepair = await swEval('chrome.storage.local.get(null)');
+  assert.equal(rawAfterRepair['kbArticle:kb-orphan-9999'], undefined);
+  assert.equal((rawAfterRepair.kbIndex || []).length, 5);
+  assert.ok(!(rawAfterRepair.kbIndex || []).some((m) => m.id === 'kb-ghost-0001'));
+
+  info('从知识库卡片打开阅读视图');
+  const openBefore = new Set((await getTargets()).map((t) => t.targetId));
+  await library.eval(`(() => {
+    const cards = Array.from(document.querySelectorAll('#kbList .kb-card'));
+    const target = cards.find((card) => card.querySelector('.kb-title').textContent === 'The quiet economics of reading') || cards[0];
+    target.querySelector('.kb-title').click();
+    return true;
+  })()`);
+  const readerFromLibrary = await waitForNewReader(openBefore);
+  assert.equal(await readerFromLibrary.eval("document.getElementById('title').textContent"), 'The quiet economics of reading');
+  assert.equal(await readerFromLibrary.eval("document.getElementById('kbNote').hidden"), false);
+  const sessionAfterLibrary = await swEval("chrome.storage.session.get('articleIndex').then((r) => r.articleIndex || [])");
+  assert.equal(sessionAfterLibrary.length, 0, '从知识库打开文章不依赖临时会话缓存');
+  await closeTarget(readerFromLibrary.targetId);
+
+  step('D5 · 弹窗：选择历史文章直接进入阅读视图（不依赖当前页面）');
+  const kbPopupPage = await openPage(economistUrl, { label: 'kb-popup-page' });
+  await activateTarget(kbPopupPage.targetId);
+  const kbPopup = await openPopupForActiveTab();
+  await waitForCondition(
+    () => kbPopup.eval("document.getElementById('kbCount').textContent === '5' && !document.getElementById('kbCount').hidden && document.getElementById('kbEntrySub').textContent.includes('已保存 5 篇')"),
+    '弹窗显示知识库数量'
+  );
+  await setColorScheme(kbPopup, 'light');
+  await tryCaptureScreenshot(kbPopup, 'popup-kb-entry.png');
+  await clickIn(kbPopup, '#btnKB');
+  await waitForCondition(
+    () => kbPopup.eval("!document.getElementById('kbView').hidden && document.getElementById('mainView').hidden && document.querySelectorAll('#kbList .kb-item').length === 5"),
+    '弹窗进入历史文章视图'
+  );
+  await tryCaptureScreenshot(kbPopup, 'popup-kb-list.png');
+  await kbPopup.eval(`(() => {
+    const input = document.getElementById('kbSearch');
+    input.value = 'elena';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(
+    () => kbPopup.eval("document.querySelectorAll('#kbList .kb-item').length === 1 && document.getElementById('kbViewSub').textContent.includes('找到 1 篇')"),
+    '弹窗内搜索历史文章'
+  );
+  assert.equal(await kbPopup.eval("document.querySelector('#kbList .kb-item-title').textContent"), 'The quiet economics of reading');
+  await clickIn(kbPopup, '.kb-item-star');
+  await waitForCondition(
+    () => kbPopup.eval("document.querySelector('#kbList .kb-item-star').classList.contains('is-fav')"),
+    '弹窗内收藏历史文章'
+  );
+  const favNow = await swEval(
+    "chrome.storage.local.get('kbIndex').then((r) => (r.kbIndex || []).find((m) => m.title === 'The quiet economics of reading').favorite)"
+  );
+  assert.equal(favNow, true);
+  await kbPopup.eval(`(() => {
+    const input = document.getElementById('kbSearch');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+  await waitForCondition(() => kbPopup.eval("document.querySelectorAll('#kbList .kb-item').length === 5"), '清空弹窗搜索恢复 5 篇');
+  const beforePopupReader = new Set((await getTargets()).map((t) => t.targetId));
+  try {
+    await kbPopup.eval(`(() => {
+      const item = Array.from(document.querySelectorAll('#kbList .kb-item'))
+        .find((row) => row.querySelector('.kb-item-title').textContent === 'The quiet economics of reading');
+      if (!item) throw new Error('missing kb item');
+      item.querySelector('.kb-item-open').click();
+      return true;
+    })()`);
+  } catch (err) {
+    const message = String((err && err.message) || err);
+    if (!/Session with given id not found|No session with given id|Target closed|Inspected target navigated or closed/i.test(message)) {
+      throw err;
+    }
+  }
+  const readerFromPopupKb = await waitForNewReader(beforePopupReader, { timeout: 12000 });
+  await waitForPopupClosed(kbPopup);
+  info('弹窗历史文章已打开阅读视图');
+  assert.equal(await readerFromPopupKb.eval("document.getElementById('title').textContent"), 'The quiet economics of reading');
+  assert.ok((await readerFromPopupKb.eval("document.getElementById('body').textContent")).includes('A good paywall should feel like a door held open'));
+  assert.equal(await readerFromPopupKb.eval("document.getElementById('kbNote').hidden"), false);
+  const sessionStillEmpty = await swEval("chrome.storage.session.get('articleIndex').then((r) => r.articleIndex || [])");
+  assert.equal(sessionStillEmpty.length, 0, '弹窗打开历史文章不依赖临时缓存');
+  await closeTarget(readerFromPopupKb.targetId);
+
+  info('不支持的页面（chrome-extension://）上知识库入口仍然可用');
+  const kbUnsupported = await openPage(`chrome-extension://${extensionId}/popup/popup.html`, {
+    label: 'popup-kb-unsupported', width: 376, height: 600
+  });
+  await waitForCondition(
+    () => kbUnsupported.eval("document.getElementById('siteName').textContent === '当前页面不支持提取' && document.getElementById('kbEntrySub').textContent.includes('已保存 5 篇')"),
+    '不支持页面仍显示知识库入口'
+  );
+  assert.equal(await kbUnsupported.eval("document.getElementById('btnKB').disabled"), false);
+  assert.equal(await kbUnsupported.eval("document.getElementById('btnReader').disabled"), true);
+  await clickIn(kbUnsupported, '#btnKB');
+  await waitForCondition(
+    () => kbUnsupported.eval("!document.getElementById('kbView').hidden && document.querySelectorAll('#kbList .kb-item').length === 5"),
+    '不支持页面可进入历史文章'
+  );
+  await closeTarget(kbUnsupported.targetId);
+
+  await closeTarget(library.targetId);
+  await closeTarget(kbPopupPage.targetId);
 
   /* ================================================================ */
   /* 收尾检查                                                          */

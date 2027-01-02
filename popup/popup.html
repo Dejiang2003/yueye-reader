@@ -8,6 +8,7 @@
 </head>
 <body>
   <main class="popup" id="popup">
+    <div class="main-view" id="mainView">
     <header class="hero">
       <div class="brand">
         <img class="brand-icon" src="../icons/icon.svg" alt="" width="42" height="42">
@@ -76,6 +77,23 @@
       </button>
     </div>
 
+    <button class="kb-entry" id="btnKB" type="button" aria-haspopup="true" aria-expanded="false">
+      <span class="kb-entry-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h4.5A1.5 1.5 0 0 1 12 5.5V20a1.5 1.5 0 0 0-1.5-1.5H6a1.5 1.5 0 0 1-1.5-1.5V5.5Z"></path>
+          <path d="M19.5 5.5A1.5 1.5 0 0 0 18 4h-4.5A1.5 1.5 0 0 0 12 5.5V20a1.5 1.5 0 0 1 1.5-1.5H18a1.5 1.5 0 0 0 1.5-1.5V5.5Z"></path>
+        </svg>
+      </span>
+      <span class="kb-entry-copy">
+        <strong>历史文章</strong>
+        <small id="kbEntrySub">知识库 · 正在读取…</small>
+      </span>
+      <span class="kb-count-badge" id="kbCount" hidden>0</span>
+      <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m9 5 7 7-7 7"></path>
+      </svg>
+    </button>
+
     <div class="utility">
       <button class="text-btn" id="btnCopy" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -93,10 +111,48 @@
       <span class="footer-status"><span class="footer-dot" aria-hidden="true"></span>本地提取 · 数据不上传</span>
       <span class="footer-rules" id="footerText">正在加载规则…</span>
     </footer>
+    </div>
+
+    <section class="kb-view" id="kbView" hidden aria-label="本地知识库历史文章">
+      <header class="kb-view-head">
+        <button class="icon-btn" id="kbBack" type="button" title="返回" aria-label="返回">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5"></path>
+            <path d="m11 6-6 6 6 6"></path>
+          </svg>
+        </button>
+        <div class="kb-view-title">
+          <strong>知识库</strong>
+          <small id="kbViewSub">历史文章</small>
+        </div>
+        <button class="text-btn kb-manage-btn" id="kbManage" type="button" title="打开知识库管理页面">管理 →</button>
+      </header>
+
+      <div class="kb-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5"></circle>
+          <path d="m16 16 4.5 4.5"></path>
+        </svg>
+        <input id="kbSearch" type="search" placeholder="搜索标题、作者、站点或标签…" autocomplete="off" spellcheck="false" aria-label="搜索历史文章">
+      </div>
+
+      <div class="kb-list" id="kbList" role="list"></div>
+
+      <div class="kb-empty" id="kbEmpty" hidden>
+        <strong id="kbEmptyTitle">知识库还是空的</strong>
+        <p id="kbEmptyText">在文章页面点击「阅读视图」或「复制正文」，识别后的文章会自动保存到这里。</p>
+      </div>
+
+      <footer class="kb-view-foot">
+        <span id="kbFootNote">已保存的文章仅存储在本机浏览器</span>
+        <button class="text-btn" id="kbManageFoot" type="button">打开知识库管理</button>
+      </footer>
+    </section>
   </main>
 
   <script src="../lib/sites.js"></script>
   <script src="../lib/format.js"></script>
+  <script src="../lib/kb.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

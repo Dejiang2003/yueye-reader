@@ -766,6 +766,83 @@ const INDEX_HTML = `<!doctype html>
 </body>
 </html>`;
 
+/* ------------------------------------------------------------------ */
+/* 13. CGTN 风格：无 article/main，正文在 #cmsMainContent .text 中       */
+/* ------------------------------------------------------------------ */
+
+const CGTN_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Open-source AI models gain ground in 2026 - CGTN</title>
+  <meta name="description" content="Open-source artificial intelligence models developed in China gained wider adoption in 2026, according to industry reports and developers." />
+  <meta name="author" content="CGTN">
+  <meta property="og:title" content="Open-source AI models gain ground in 2026">
+  <meta property="og:description" content="Open-source artificial intelligence models developed in China gained wider adoption in 2026, according to industry reports and developers.">
+  <meta property="og:site_name" content="CGTN">
+  <meta property="og:image" content="/img/hero.png">
+  <meta property="article:published_time" content="2026-12-31T23:11:39+08:00">
+  <meta property="article:section" content="Technology">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ReportageNewsArticle","headline":"Open-source AI models gain ground in 2026"}</script>
+  <style>body { font-family: Arial, sans-serif; margin: 0; } .cg-main-container { max-width: 1100px; margin: 0 auto; }</style>
+</head>
+<body>
+  <header class="ng-header-v4-topbar"><nav><a href="/">CGTN</a> <a href="/news">News</a> <a href="/subscribe">Subscribe</a></nav></header>
+  <div class="new-detailWrap-v3 cg-share-page js-share" data-id="1TkTestId" data-apiprefix="https://api.cgtn.com/website">
+    <div class="cg-main-container">
+      <div class="cg-detail-mainWrap">
+        <div class="cg-detail-left J_detail-left">
+          <div class="m-top-title news-top-title">
+            <h1 class="news-title">Open-source AI models gain ground in 2026</h1>
+            <div class="news-section-date news-text"><span class="section">Technology</span><span class="date">23:11, 31-Dec-2026</span></div>
+            <div class="news-author-updtime"><p class="J_news-statistics news-author-name">CGTN</p></div>
+          </div>
+          <div id="cmsMainContent" class="m-content" data-id="1TkTestId">
+            <div class="cmsImage">
+              <img src="/img/photo.png" width="1024" height="576" alt="A developer tests an open-source AI model at a lab in Beijing. /CFP" />
+              <div class="imageCaption">
+                <div class="title visibility-hide">A developer tests an open-source AI model at a lab in Beijing. /CFP</div>
+                <div class="wrapper-visible"><p class="title">A developer tests an open-source AI model at a lab in Beijing. /CFP</p></div>
+              </div>
+            </div>
+            <div class="text  en">
+              <p>CGTN_P1: Open-source artificial intelligence models released by Chinese teams attracted a rapidly growing community of developers over the past year, according to industry reports published this week.</p>
+              <p>CGTN_P2: Downloads of several widely used model families climbed sharply on global hosting platforms, with smaller versions finding their way into laptops, phones and classroom projects.</p>
+              <p>CGTN_P3: Researchers said the shift has been driven by transparent licensing, detailed technical documentation and tools that make it easier for small companies to adapt models to local languages.</p>
+              <p>CGTN_P4: At a developer conference in Shanghai, engineers demonstrated how a compact model could answer questions and summarize documents on a device without sending data to a remote server.</p>
+            </div>
+            <div class="cmsImage">
+              <img src="/img/hero.png" width="1024" height="576" alt="Visitors try a robot dog at a technology expo in Shanghai. /Xinhua" />
+              <div class="imageCaption">
+                <div class="title visibility-hide">Visitors try a robot dog at a technology expo in Shanghai. /Xinhua</div>
+                <div class="title">Visitors try a robot dog at a technology expo in Shanghai. /Xinhua</div>
+              </div>
+            </div>
+            <div class="text  en">
+              <p>CGTN_P5: Analysts cautioned that open weights alone do not guarantee lasting success, pointing to the cost of computing power, security reviews and the steady maintenance that production systems demand.</p>
+              <p>CGTN_P6: Several universities have added courses built around open models, allowing students to inspect training code and experiment with fine-tuning on modest hardware budgets.</p>
+              <p>CGTN_P7: For the coming year, developers said they expect more attention to safety evaluations, multilingual benchmarks and clear rules for how model weights may be reused commercially.</p>
+            </div>
+            <div class="sourceTextDiv"></div>
+          </div>
+          <div class="comment_con comment_con1TkTestId"><iframe src="about:blank"></iframe></div>
+        </div>
+        <div class="cg-detail-right">
+          <div class="relatedStories">
+            <p>RELATED_NOISE: A related story teaser about semiconductors that must stay out of the reading view.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="newsletterSub J-china-sub">
+      <div class="newsletterSubChinaTitle">CHINA NEWS</div>
+      <div class="newsletterSubChinaDes">Keep up to date with all the top trends and developments from China with our daily newsletter.</div>
+    </div>
+  </div>
+  <footer><p>Copyright © CGTN. All rights reserved.</p></footer>
+</body>
+</html>`;
+
 export {
   ECONOMIST_SOFT_PAYWALL_HTML,
   SCMP_NEXT_DATA_HTML,
@@ -780,5 +857,6 @@ export {
   SCMP_STATE_HTML,
   SCMP_DOM_ONLY_HTML,
   INDEX_HTML,
+  CGTN_HTML,
   buildFlightHTML
 };
