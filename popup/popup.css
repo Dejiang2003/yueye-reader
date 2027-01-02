@@ -532,6 +532,8 @@ button {
 /* ---------------- 内置站点主页 ---------------- */
 
 .site-jump {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -561,11 +563,19 @@ button {
   flex: none;
 }
 
-.site-select {
+.site-picker {
+  position: relative;
   flex: 1;
   min-width: 0;
+}
+
+.site-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 7px 0 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-2);
@@ -573,18 +583,149 @@ button {
   font-family: inherit;
   font-size: 11.5px;
   line-height: 1.3;
+  text-align: left;
   outline: none;
   cursor: pointer;
-  text-overflow: ellipsis;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.site-select:hover {
+.site-picker-trigger:hover {
   border-color: var(--line-strong);
 }
 
-.site-select:focus-visible {
+.site-picker-trigger[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.site-picker-trigger:focus-visible {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.site-picker-value {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-picker-chevron {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.16s ease, color 0.15s ease;
+}
+
+.site-picker-trigger[aria-expanded="true"] .site-picker-chevron {
+  color: var(--accent-ink);
+  transform: rotate(180deg);
+}
+
+.site-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  max-height: 252px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  box-shadow: 0 14px 32px rgba(20, 28, 44, 0.2);
+}
+
+/* 菜单向下展开时临时撑高弹窗（Chromium 弹窗最大高度 600px），避免菜单被裁切 */
+.popup.is-site-open {
+  min-height: 600px;
+}
+
+.site-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.site-menu::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+}
+
+.site-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.site-option:hover,
+.site-option.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.site-option-logo {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #f4f1ea;
+  box-shadow: 0 0 0 1px rgba(23, 32, 51, 0.08) inset;
+}
+
+.site-option-logo img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.site-option-logo.is-fallback {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.site-option-text {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.site-option-name {
+  flex: none;
+  font-weight: 650;
+}
+
+.site-option-en {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-option:hover .site-option-en,
+.site-option.is-active .site-option-en {
+  color: inherit;
+  opacity: 0.78;
 }
 
 /* ---------------- 知识库视图 ---------------- */

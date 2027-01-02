@@ -681,6 +681,17 @@ test('图标是尺寸正确的 PNG', () => {
   }
 });
 
+test('每个内置站点都有对应的本地小图标', () => {
+  for (const rule of Shared.SITE_RULES) {
+    const file = path.join(ROOT, 'icons', 'sites', `${rule.id}.png`);
+    assert.ok(existsSync(file), `缺少站点图标：icons/sites/${rule.id}.png`);
+    const png = readFileSync(file);
+    assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], `${rule.id} 不是 PNG`);
+    assert.equal(png.readUInt32BE(16), 120, `${rule.id} 图标宽度应为 120`);
+    assert.equal(png.readUInt32BE(20), 120, `${rule.id} 图标高度应为 120`);
+  }
+});
+
 test('页面不包含内联脚本与内联事件处理器', () => {
   for (const page of ['popup/popup.html', 'reader/reader.html', 'options/options.html', 'library/library.html']) {
     const html = read(page);
